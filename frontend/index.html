@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ImpactGuru BD Incentive &amp; Payout Command Center</title>
+<meta name="claude:search" content="An internal incentive payout command center for a crowdfunding business-development sales team. It syncs live campaign and GMV figures, applies a target-versus-achievement rate matrix with gates, caps and add-ons, filters by zone, regional head and city lead, and runs an export, correction, approval and payout email flow. Green-accented fintech dashboard with light and dark modes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: work. shadcn/ui "new-york" look: zinc neutrals, 1px borders, 8px radius, quiet shadows.
+   IDEA: the monthly payout register a finance head signs, made live.
+   PICTURE: KPI cards and the BD register with drill-down campaign ledgers.
+   COLOUR: white ground; ImpactGuru brand green #21936a (impactguru.com theme colour) as primary, gold #E8C537 accent; amber and red for states.
+   TYPE: Geist + Geist (shadcn default), tabular numbers.
+   LAYOUT: header, filter card (status dropdown inside), KPI cards, data tables; sheets for admin work. */
+:root{color-scheme:light;--bg:#ffffff;--card:#ffffff;--line:#dfe9e4;--ink:#1d2521;--mute:#5f6e67;--acc:#21936a;--acc2:#197a57;--mint:#e8f4ee;--amb:#f59e0b;--red:#dc2626;--word:#1d2521;--zone:#f1f7f4;--ring:#21936a;--gold:#E8C537;--r:8px}
+
+
+*{box-sizing:border-box;min-width:0;border-color:var(--line)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:Geist,Inter,sans-serif;margin:0;line-height:1.2;letter-spacing:-.015em;font-weight:600}
+a{color:var(--ink);text-underline-offset:3px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 16px;background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;flex:none}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.wm{display:flex;align-items:flex-start;gap:2px}
+.wm b{font:700 22px/1 Geist,Inter,sans-serif;color:var(--acc);letter-spacing:-.02em}
+.wm small{display:flex;flex-direction:column;font:600 8px/1.1 Geist,Inter,sans-serif;color:var(--acc);margin-top:2px}
+.tag{font-size:12px;color:var(--mute);margin-top:3px}
+.ttl{flex:1 1 260px}
+.ttl h1{font-size:clamp(17px,2vw,20px)}
+.ttl div{font-size:13px;color:var(--mute)}
+.tog{display:inline-flex;border-radius:var(--r);padding:3px;background:var(--zone)}
+.tog button{border:0;background:transparent;min-height:30px;padding:4px 12px;border-radius:6px;color:var(--mute);font-size:13px;font-weight:500;box-shadow:none}
+.tog button:hover{color:var(--ink);background:transparent}
+.tog button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0000001a}
+.who{font-size:13px;color:var(--mute)}
+.badge{display:inline-flex;align-items:center;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap;border:1px solid transparent}
+.b-ok{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc2);border-color:color-mix(in srgb,var(--acc) 30%,transparent)}
+.b-warn{background:color-mix(in srgb,var(--amb) 12%,transparent);color:#b45309;border-color:color-mix(in srgb,var(--amb) 35%,transparent)}
+.b-bad{background:color-mix(in srgb,var(--red) 10%,transparent);color:var(--red);border-color:color-mix(in srgb,var(--red) 30%,transparent)}
+.b-mute{background:var(--zone);color:var(--mute);border-color:var(--line)}
+.wrap{padding:20px max(2.4vw,16px) 56px;max-width:1480px;margin:0 auto}
+.filters{display:flex;flex-wrap:wrap;gap:12px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 1px #0000000d}
+.filters label{display:flex;flex-direction:column;font-size:13px;font-weight:500;color:var(--ink);gap:6px;flex:1 1 150px}
+.pills{display:inline-flex;flex-wrap:wrap;gap:2px;margin:14px 0 4px;padding:3px;background:var(--zone);border-radius:var(--r)}
+.pill{border:0;border-radius:6px;min-height:32px;padding:4px 12px;font-size:13px;font-weight:500;background:transparent;color:var(--mute);box-shadow:none}
+.pill:hover{background:transparent;color:var(--ink)}
+.pill[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0000001a}
+.pill[aria-pressed=true] .note{color:var(--mute);opacity:1}
+.clear{font-size:13px;color:var(--mute)}
+button,.btn{font:inherit;font-size:14px;font-weight:500;min-height:36px;padding:6px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px #0000000d;transition:background .15s,color .15s}
+button:hover,.btn:hover{background:var(--zone)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:none;box-shadow:0 0 0 1px var(--bg),0 0 0 3px var(--ring)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.pri:hover{background:var(--acc2)}
+button.danger{background:var(--red);border-color:var(--red);color:#fff}
+button.danger:hover{background:color-mix(in srgb,var(--red) 88%,#000)}
+button:disabled{opacity:.5;pointer-events:none}
+input,select,textarea{font:inherit;font-size:16px;padding:6px 10px;border:1px solid var(--line);border-radius:var(--r);background:transparent;color:var(--ink);min-height:36px;width:100%;box-shadow:0 1px #0000000d}
+select{background:var(--bg)}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+textarea{min-height:140px;font-size:14px}
+.sync{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:12px 0;font-size:13px;color:var(--mute)}
+.sync .sp{flex:1}
+.alert{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:12px 16px;border-radius:var(--r);background:var(--bg);border:1px solid color-mix(in srgb,var(--amb) 55%,var(--line));margin:10px 0;font-size:14px;color:var(--ink)}
+.msg{padding:12px 16px;border-radius:var(--r);background:var(--bg);margin:8px 0;font-size:14px;border:1px solid var(--line)}
+.msg.err{border-color:color-mix(in srgb,var(--red) 50%,var(--line));color:var(--red)}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:14px 0}
+.kpi{min-width:0;container-type:inline-size;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 14px;box-shadow:0 1px #0000000d}
+.kpi .l{font-size:13px;color:var(--mute);font-weight:500}
+.kpi .v{font:600 clamp(20px,2vw,26px)/1.15 Geist,Inter,sans-serif;font-size:clamp(14px,15cqw,26px);overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em;white-space:nowrap;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;color:var(--mute)}
+.kpi.hero{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));box-shadow:inset 0 3px 0 var(--acc),0 1px #0000000d}
+.kpi.hero .v{color:var(--acc2)}
+.gauge{height:6px;border-radius:99px;background:var(--zone);overflow:hidden;margin-top:8px}
+.gauge i{display:block;height:100%;background:var(--acc)}
+.gauge i.over{background:var(--red)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:16px 0;overflow:hidden;box-shadow:0 1px #0000000d}
+.panel>header{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.panel>header h2{font-size:16px;flex:1 1 200px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:500;font-size:12.5px;color:var(--mute);white-space:nowrap;background:transparent;height:40px;vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.row{cursor:pointer;transition:background .1s}
+tr.row:hover td{background:color-mix(in srgb,var(--zone) 60%,transparent)}
+tr.open td{background:var(--zone)}
+tr.chg td:first-child{box-shadow:inset 2px 0 0 var(--amb)}
+.det>td{background:color-mix(in srgb,var(--zone) 55%,transparent);padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:12px}
+.grid label{display:flex;flex-direction:column;font-size:13px;font-weight:500;color:var(--ink);gap:6px}
+.sum{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 14px;border:1px solid var(--line);border-radius:var(--r);margin-top:8px;font-size:13.5px;background:var(--bg)}
+.sum b{font-variant-numeric:tabular-nums;font-weight:600}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.drawer{position:fixed;inset:0;background:#000000cc;display:none;z-index:30}
+.drawer.on{display:flex;justify-content:flex-end}
+.drawer .in{background:var(--bg);width:min(760px,100%);height:100%;overflow:auto;padding:24px;border-left:1px solid var(--line);box-shadow:-8px 0 24px #0000002e}
+.drawer h2{font-size:18px}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.step{border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0;background:var(--card);box-shadow:0 1px #0000000d}
+.step h3{font-size:15px;margin-bottom:4px}
+.mx{border:1px solid var(--line);border-radius:var(--r)}
+.mx td,.mx th{text-align:center;padding:6px}
+.faq details{border-bottom:1px solid var(--line);padding:14px 18px}
+.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;font-weight:500}
+.faq summary:hover{text-decoration:underline;text-underline-offset:3px}
+.faq p{margin:8px 0 0;color:var(--mute)}
+.ellip{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note{font-size:12.5px;color:var(--mute)}
+.modal{position:fixed;inset:0;background:#000000cc;display:none;z-index:40;align-items:center;justify-content:center;padding:16px}
+.modal.on{display:flex}
+.modal .box{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:560px;width:100%;box-shadow:0 10px 30px #00000033}
+.vo{user-select:none;-webkit-user-select:none}
+#wm{position:fixed;inset:0;pointer-events:none;z-index:25;display:none;opacity:.08}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:12.5px}th,td{padding:8px 6px}.wm b{font-size:20px}}
+@media(min-width:768px){input,select{font-size:14px}}
+html{height:100%}
+body{height:100%;display:flex;flex-direction:column;overflow:hidden}
+.navT{border:0;box-shadow:none;background:transparent;min-height:36px;width:36px;padding:0;justify-content:center;color:var(--ink)}
+.navT:hover{background:var(--zone)}
+.navT svg,.nav svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shell{flex:1;display:flex;min-height:0}
+.side{flex:none;width:240px;border-right:1px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:2px;padding:12px 10px;overflow-y:auto;overflow-x:hidden;transition:width .15s}
+body.navc .side{width:64px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;box-shadow:none;background:transparent;color:var(--mute);min-height:38px;padding:6px 11px;border-radius:var(--r);font-weight:500;justify-content:flex-start;text-align:left}
+.nav:hover{background:var(--zone);color:var(--ink)}
+.nav[aria-current=page]{background:var(--zone);color:var(--ink);font-weight:600}
+.nav .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.nav .nb{font-size:11px;font-weight:600;background:var(--acc);color:#fff;border-radius:99px;padding:0 7px;line-height:18px}
+.sideH{font-size:12px;color:var(--mute);font-weight:500;padding:16px 11px 4px;white-space:nowrap}
+.sideNote{margin-top:auto;font-size:12px;color:var(--mute);padding:14px 8px 4px;border-top:1px solid var(--line);line-height:1.45}
+body.navc .nav .lbl,body.navc .sideH,body.navc .sideNote,body.navc .nav .nb{display:none}
+body.navc .nav{justify-content:center;padding:6px}
+#app{flex:1;overflow:auto;min-width:0}
+.vhead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0 0 14px}
+.vhead h2{font-size:22px}
+.vhead p{margin:0;color:var(--mute);font-size:13.5px}
+.ann{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-start;padding:12px 16px;border:1px solid color-mix(in srgb,var(--acc) 40%,var(--line));background:color-mix(in srgb,var(--acc) 6%,var(--bg));border-radius:12px;margin-bottom:10px}
+.annT{flex:1 1 260px}
+.annT p{margin:2px 0 0;white-space:pre-wrap;font-size:13.5px}
+.ann .note{white-space:nowrap}
+.anForm{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;padding:16px 18px}
+.anForm label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500}
+.anForm .full{grid-column:1/-1}
+.lbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:14px 18px;border-bottom:1px solid var(--line)}
+.lbar label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;flex:1 1 200px}
+.scrim{display:none}
+@media(max-width:760px){.side{position:fixed;top:0;bottom:0;left:0;z-index:35;width:260px!important;transform:translateX(-102%);transition:transform .2s;box-shadow:8px 0 24px #0000002e}body.navo .side{transform:none}body.navc .nav .lbl,body.navc .sideH,body.navc .sideNote{display:revert}body.navc .nav{justify-content:flex-start;padding:6px 11px}body.navo .scrim{display:block;position:fixed;inset:0;background:#0006;z-index:34}.anForm{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+.panel th{background:color-mix(in srgb,var(--acc) 13%,var(--bg));color:var(--ink);font-weight:600;border-bottom:1px solid color-mix(in srgb,var(--acc) 40%,var(--line))}
+.grp td{background:var(--zone);font-size:13px;padding:8px 12px}
+.grp.g1 td{background:color-mix(in srgb,var(--acc) 7%,var(--zone));font-size:13.5px}
+
+.seg{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 14px}
+.io{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:6px 0 14px}
+.io .row2{margin:0}
+.kpi .gauge{margin-top:10px}
+.top{box-shadow:inset 0 -3px 0 transparent;background-image:linear-gradient(90deg,var(--acc) 0 72%,var(--gold) 72%);background-size:100% 3px;background-repeat:no-repeat;background-position:bottom;border-bottom:0}
+.nav[aria-current=page]{background:var(--mint);color:var(--acc2)}
+.nav:hover{background:var(--zone)}
+.side{background:#fbfdfc}
+.tog button[aria-pressed=true]{color:var(--acc2)}
+.pill[aria-pressed=true]{color:var(--acc2)}
+.kpi.hero{background:var(--acc);border-color:var(--acc);box-shadow:inset 0 -3px 0 var(--gold)}
+.kpi.hero .l{color:#e6f4ec}
+.kpi.hero .v{color:#fff}
+.filters{padding:10px 12px;gap:8px;border-radius:10px}
+.filters label{font-size:12px;gap:4px;flex:1 1 130px;color:var(--mute)}
+.filters select,.filters input{min-height:32px;padding:4px 8px;font-size:13px}
+.filters .clear{min-height:32px;padding:4px 10px;font-size:12.5px}
+.filters label:first-child{flex:1 1 150px}
+@media(max-width:767px){.filters select,.filters input{font-size:16px}}
+.filters{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc);padding:8px 12px 10px 14px;margin-bottom:14px}
+.filters label{color:#197a57;font-weight:600;font-size:11.5px}
+.filters select,.filters input{background:#fff;border-color:#cfe5da}
+.filters .clear{background:#fff;border-color:#cfe5da;color:#197a57}
+.seg{margin:0 0 10px}
+.panel>header{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border-bottom:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc)}
+.panel>header h2{color:#145f44}
+.panel thead tr{background:linear-gradient(90deg,#dcefe5,#e9f5ef 70%,#f8f1d6)}
+.panel th{background:transparent;color:#145f44;border-bottom:1px solid #cfe5da}
+tr.grp{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2)}
+tr.grp td,tr.grp.g1 td{background:transparent;border-bottom:1px solid #cfe5da}
+tr.grp.g1 td{color:#145f44}
+#led tr.row td:first-child,#cbt td:first-child{min-width:170px}
+tr.grp.g2{background:linear-gradient(90deg,#f0f8f4,#f5faf7 70%,#fdf9ec)}
+.lbar{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);box-shadow:inset 3px 0 0 var(--acc)}
+@media print{.vo-noprint{display:none!important}}
+
+/* Command Center in the brand tint (same as Incentives filters and Announcements) */
+[data-v=cc] .sync{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc);border-radius:12px;padding:10px 14px;color:var(--ink)}
+[data-v=cc] .io{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc);border-radius:12px;padding:12px 14px}
+[data-v=cc] .kpi:not(.hero){background:linear-gradient(180deg,#fff,#f1f8f4);border-color:#cfe5da;box-shadow:inset 3px 0 0 var(--acc),0 1px #0000000d}
+[data-v=cc] .vhead h2{color:var(--acc2)}
+.chg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.ccard{border-radius:12px;padding:14px 18px;border:1px solid #cfe5da;background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2)}
+.ccard .l{font-size:13px;color:var(--mute);font-weight:500}
+.ccard .v{font:600 clamp(20px,2vw,26px)/1.15 Geist,Inter,sans-serif;letter-spacing:-.02em;margin:6px 0 4px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:8px}
+.ccard .s{font-size:12.5px;color:var(--ink)}
+.ccard .ar{font-size:.8em}
+.ccard.up{box-shadow:inset 3px 0 0 var(--acc)}.ccard.up .v{color:var(--acc2)}
+.ccard.dn{background:linear-gradient(90deg,#fdecec,#fdf3f2 70%,#fbf6e2);border-color:#f1cfcf;box-shadow:inset 3px 0 0 var(--red)}.ccard.dn .v{color:var(--red)}
+.ccard.z .v{color:var(--mute)}.ccard.nt{box-shadow:inset 3px 0 0 var(--gold)}
+@media(max-width:900px){.chg{grid-template-columns:1fr}}
+#auditBody .scroll td{white-space:nowrap}
+
+/* announcements: notification bar, cards with media, detail drawer */
+.annbar{display:flex;align-items:center;gap:10px;padding:7px 8px 7px 14px;margin-bottom:8px;border-radius:10px;background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc);font-size:13.5px}
+.annbar .abt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.annbar button{padding:4px 10px;font-size:13px}.annbar .ax{border:0;background:transparent;font-size:18px;line-height:1;padding:2px 8px;color:var(--mute)}
+.annc{cursor:pointer}.annc:hover{border-color:var(--acc)}
+.anth{position:relative;width:120px;height:80px;border-radius:8px;overflow:hidden;flex:0 0 120px;background:#eef7f2}
+.anth img,.anth video{width:100%;height:100%;object-fit:cover;display:block}
+.anct{position:absolute;right:4px;bottom:4px;background:#000a;color:#fff;font-size:11px;padding:1px 6px;border-radius:6px}
+.anx{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.angal{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 6px}
+.anm{margin:0;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#f4f8f6}
+.anm img,.anm video{width:100%;max-height:420px;object-fit:contain;display:block}
+.mycon{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2);border:1px solid #cfe5da;box-shadow:inset 3px 0 0 var(--acc)}
+.mycon .l{font-weight:600;color:var(--acc2);margin-bottom:8px}
+.mycon .kv{display:flex;flex-wrap:wrap;gap:10px 22px}.mycon .kv span{display:block;font-size:12px;color:var(--mute)}.mycon .kv b{font-size:18px}
+
+/* ---------- phone / tablet: adapts automatically to the screen width, also on rotate or resize ---------- */
+.ftog{display:none}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media(max-width:760px){
+ .top{gap:6px 10px;padding:8px 12px;flex-wrap:nowrap}
+ .top .tag{display:none}
+ .top .logo svg{width:30px;height:30px}
+ .top .wm b{font-size:19px}
+ .top .ttl{display:none}
+ .who{margin-left:auto;white-space:nowrap;font-size:0;min-width:0}
+ .who .badge{font-size:12px}
+ .wrap{padding-left:12px!important;padding-right:12px!important}
+ .vhead h2{font-size:22px}
+ input,select,textarea{font-size:16px!important}
+ button,.btn,select,input{min-height:40px}
+ .ftog{display:inline-flex;align-items:center;justify-content:center;align-self:flex-end}
+ .filters:not(.fopen) .fx{display:none!important}
+ .filters>label{flex:1 1 100%!important}
+ .drawer .in{padding:16px}
+ .sync{gap:8px}
+ .sync .sp{display:none}
+ .io .row2,.row2{flex-wrap:wrap}
+ .annbar{flex-wrap:wrap;padding:8px 6px 8px 12px}
+ .annbar .abt{flex:1 1 60%}
+ .anth{width:84px;height:64px;flex-basis:84px}
+ .ann{gap:8px 10px}
+ .chg{grid-template-columns:1fr}
+ /* tables become stacked cards on phones */
+ table.cardt thead{display:none}
+ table.cardt,table.cardt tbody{display:block;width:100%}
+ table.cardt tr{display:block;border:1px solid #cfe5da;border-radius:12px;margin:0 0 10px;background:#fff;box-shadow:inset 3px 0 0 var(--acc);padding:6px 4px}
+ table.cardt tr.grp{background:linear-gradient(90deg,#e6f3ec,#eef7f2 70%,#fbf6e2)}
+ table.cardt td{display:block;border:0!important;padding:5px 10px!important;text-align:right;min-height:0;overflow-wrap:anywhere}
+ table.cardt td::after{content:'';display:table;clear:both}
+ table.cardt td::before{content:attr(data-l);float:left;margin-right:12px;color:var(--mute);font-size:12.5px;font-weight:500;text-align:left;max-width:48%}
+ table.cardt td:first-child{display:block;text-align:left;font-size:15px;border-bottom:1px solid var(--line)!important;padding-bottom:8px!important;margin-bottom:4px}
+ table.cardt td:first-child::before,table.cardt td[colspan]::before{display:none}
+ table.cardt td[colspan]{display:block;text-align:left}
+ table.cardt tr.det{box-shadow:none;border-style:dashed;margin-top:-6px}
+ table.cardt td:empty{display:none}
+ .panel .scroll{overflow:visible}
+}
+@media(min-width:761px){#led td:first-child,#cbt td:first-child,#cbt td:nth-child(2){min-width:170px}}
+@media(max-width:420px){.kpis{grid-template-columns:1fr}.kpi .v{font-size:22px}}
+.conF{border:1px dashed #cfe5da;border-radius:10px;padding:10px 12px;background:#f6fbf8}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="navT" id="navT" aria-label="Expand or collapse navigation" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <a class="logo" href="https://www.impactguru.com/" target="_blank" rel="noopener noreferrer" aria-label="ImpactGuru home">
+    <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><rect x="14" y="2" width="12" height="15" rx="5" fill="#21936a"/><rect x="2" y="14" width="15" height="12" rx="5" fill="#21936a"/><rect x="14" y="23" width="12" height="15" rx="5" fill="#21936a"/><rect x="23" y="14" width="15" height="12" rx="5" fill="#E8C537"/><rect x="14" y="14" width="12" height="12" fill="#21936a"/></svg>
+    <span><span class="wm"><b>ImpactGuru</b><small><span>.com</span><span>TM</span></small></span><div class="tag">India's #1 healthcare financing platform</div></span>
+  </a>
+  <div class="ttl"></div>
+  <div class="who" id="who">Checking access…</div>
+</header>
+<div id="wm"></div>
+<div class="shell">
+<nav class="side" id="side" aria-label="Main">
+  <button class="nav adm" data-view="cc"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="lbl">Command Center</span></button>
+  <button class="nav" data-view="inc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span class="lbl">Incentives</span></button>
+  <button class="nav" data-view="ann"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span class="lbl">Announcements</span><span class="nb" id="annNb" hidden></span></button>
+  <button class="nav" data-view="faq"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><span class="lbl">Policy &amp; Formula FAQ</span></button>
+  <div style="display:contents">
+    <div class="sideH adm">Super Admin controls</div>
+    <button class="nav adm" id="bAppr"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg><span class="lbl">Approval &amp; Payout</span></button>
+    <button class="nav adm" id="bAudit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15h6M12 12v6"/></svg><span class="lbl">Audit &amp; Diffs</span></button>
+    <button class="nav adm" id="bPeople"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">People &amp; Access</span></button>
+    <button class="nav adm" id="bPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Preview as a user</span></button>
+    <button class="nav adm" id="bRules"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><span class="lbl">Rules &amp; Recipients</span></button>
+  </div>
+  <p class="sideNote">Role views, hidden figures and copy blocking are on-screen safeguards only. Who can open this page is set by how the page and its saved data are shared.</p>
+</nav>
+<div class="scrim" id="scrim"></div>
+<main id="app"><div class="wrap">
+  <div id="msgs"></div>
+  <div id="prevBar" class="alert" hidden style="border-color:var(--acc);background:var(--mint)"><b id="prevTxt"></b><span class="note">Read-only: nothing is saved or sent while previewing.</span><button id="prevExit" class="pri">Exit preview</button></div>
+  <div id="annBanner" aria-label="Announcements"></div>
+  <section data-v="cc">
+  <div class="vhead"><h2>Command Center</h2><p>Live from CareSense. Totals cover every BD for the month; filters on the Incentives tab do not change them.</p></div>
+  <div class="sync"><span id="syncInfo">No data loaded yet</span><span class="sp"></span>
+    <span class="adm"><button id="bSync" class="pri">Sync live data</button></span>
+    <span class="adm"><select id="auto" aria-label="Auto refresh" style="width:auto"><option value="0">Auto-refresh off</option><option value="5">Every 5 min</option><option value="15">Every 15 min</option></select></span>
+    <span id="cycle" class="badge b-mute">Draft</span>
+  </div>
+  <div id="nmAlert"></div>
+  <section class="kpis adm" id="kpis" aria-label="Executive summary"></section>
+  <section class="chg adm" id="chgCards" aria-label="Changes to incentive"></section>
+  <div class="io adm vo-noprint">
+    <div class="tog" role="group" aria-label="Export or import"><button id="ioE" aria-pressed="true">Export (Incentive)</button><button id="ioI" aria-pressed="false">Import (Targets)</button></div>
+    <div class="row2" id="ioEx"><button id="bExx">One-pager (XLSX)</button><button id="bExc">CSV</button><button id="bPortal" title="Copy this month to the Google Sheet behind the BD portal">Publish to BD portal</button><span class="note" id="portalStat"></span></div>
+    <div class="row2" id="ioIm" hidden><label class="btn" for="tFile">Targets file (XLSX/CSV)</label><input id="tFile" type="file" accept=".csv,.xlsx,.xls" hidden><button id="bSheet">Targets from Google Sheet</button><label class="btn" for="cFile">Corrected incentive file</label><input id="cFile" type="file" accept=".csv,.xlsx,.xls" hidden></div>
+  </div>
+  </section>
+  <section data-v="inc" hidden>
+  <div class="vhead"><h2>Incentives</h2><p>Hierarchy-wise view of BDs and their campaigns.</p></div>
+  <div class="seg"><div class="tog" role="group" aria-label="Vertical"><button id="vCf" aria-pressed="true">Crowdfunding</button><button id="vAc" aria-pressed="false">Accelerate</button></div>
+    <div class="tog" role="group" aria-label="Level" id="cfSub"><button id="sBd" aria-pressed="true">BDs</button><button id="sCl" aria-pressed="false">CLs</button><button id="sRh" aria-pressed="false">RHs</button></div></div>
+  <section class="filters" aria-label="Filters">
+    <label>Billing month<select id="fMonth"></select></label>
+    <button type="button" class="ftog" id="fTog" aria-expanded="false">More filters</button>
+    <label class="fx">Zone<select id="fZone"><option value="">All zones</option></select></label>
+    <label class="fx">Regional head<select id="fRh"><option value="">All RHs</option></select></label>
+    <label class="fx">City lead<select id="fCl"><option value="">All CLs</option></select></label>
+    <label class="fx">Status<select id="fStatus"></select></label>
+    <label style="flex:2 1 200px">Search<input id="fQ" placeholder="BD name, BD ID or campaign slug"></label>
+    <button class="clear fx" id="fClear">Clear filters</button>
+  </section>
+  <div id="pBd">
+  <section class="panel">
+    <header><h2>BD incentives by hierarchy</h2><span class="note">Click a row to open the level below it</span><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="onePager" style="width:auto;min-height:0"> One-pager view (expand every BD)</label></header>
+    <div class="scroll"><table id="led"><thead><tr><th>BD</th><th>Zone · RH · CL</th><th class="n">OB CC</th><th class="n">CC TvA</th><th class="n">GMV (OB+IB)</th><th class="n">GMV TvA</th><th class="n">DMP ver. TvA</th><th class="n">Form fill</th><th>Status</th><th class="n">Matrix %</th><th class="n">Gross</th><th class="n">Penalty</th><th class="n">Spot ₹</th><th class="n">Adjustment ₹</th><th class="n">Final ₹</th></tr></thead><tbody></tbody></table></div>
+  </section>
+<div class="note" style="margin:-4px 0 8px">Campaigns of the BDs in the table above. Filters, status tabs and search apply to both tables.</div>
+  <section class="panel">
+    <div class="lbar"><h2 style="flex:1 1 220px;font-size:16px">Campaign-level breakdown</h2><label style="flex:0 1 220px">Show<select id="lF"><option value="">All campaigns</option><option value="elig">Eligible</option><option value="inel">Not eligible</option><option value="paid">Paying incentive</option><option value="p8">Plan 8%</option><option value="cap">Hit the ₹20,000 cap</option></select></label><span class="note" id="cbCount"></span></div>
+    <div class="scroll"><table id="cbt"><thead><tr><th>BD</th><th>Campaign (name &amp; slug)</th><th>Source · hospital</th><th>Plan</th><th>Eligible?</th><th class="n">GMV this month</th><th class="n">Incentive</th><th>Cap status</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  </div>
+  <section class="panel" id="pCl" hidden><header><h2>CL view</h2><span class="note">Team totals from their BDs. The CL payout itself (policy CL tab) is not calculated yet.</span></header>
+    <div class="scroll"><table id="clt"><thead><tr><th>CL</th><th>RH · Zone</th><th class="n">BDs</th><th class="n">Unlocked</th><th class="n">OB CC</th><th class="n">CC TvA</th><th class="n">GMV (OB+IB)</th><th class="n">GMV TvA</th><th class="n">BD payouts ₹</th></tr></thead><tbody></tbody></table></div></section>
+  <section class="panel" id="pRh" hidden><header><h2>RH view</h2><span class="note">Team totals from their CLs' BDs. The RH payout itself (policy RH tab) is not calculated yet.</span></header>
+    <div class="scroll"><table id="rht"><thead><tr><th>RH</th><th>Zone</th><th class="n">CLs</th><th class="n">BDs</th><th class="n">Unlocked</th><th class="n">OB CC</th><th class="n">CC TvA</th><th class="n">GMV (OB+IB)</th><th class="n">GMV TvA</th><th class="n">BD payouts ₹</th></tr></thead><tbody></tbody></table></div></section>
+  <section class="panel" id="pAc" hidden><header><h2>Accelerate (DMP) by BD</h2><span class="note">₹2,000 per eligible lead, paid only when the BD unlocks. Verified TvA under 70% withholds the crowdfunding campaign part.</span></header>
+    <div class="scroll"><table id="act"><thead><tr><th>BD</th><th>RH · CL</th><th class="n">Verified target</th><th class="n">Verified actual</th><th class="n">Verified TvA</th><th>70% gate</th><th class="n">Eligible leads</th><th>BD status</th><th class="n">Accelerate ₹</th></tr></thead><tbody></tbody></table></div></section>
+  </section>
+  <section data-v="ann" hidden>
+  <div class="vhead"><h2>Announcements</h2><p>Every announcement is kept here permanently, newest first. For its first 5 days it also shows as a notification bar at the top of every page.</p></div>
+  <section class="panel adm"><header><h2>Publish an announcement</h2></header>
+    <div class="anForm"><label>Headline<input id="anTitle" maxlength="120" placeholder="e.g. Spot incentive for December weekends"></label><label>Category<select id="anCat"><option>Activity / Contest</option><option>Spot Incentive</option><option>Policy Update</option><option>Payout Schedule</option></select></label><label class="full">Description<textarea id="anBody" maxlength="3000" placeholder="What happened or what is coming, for whom, and from when"></textarea></label><label class="full">Photos or videos (up to 10, 32 MB each)<input id="anMedia" type="file" accept="image/*,video/*" multiple><span class="note" id="anFiles"></span></label><div class="full grid conF" id="conF"><label>Contest from<input type="date" id="conFrom"></label><label>Contest to<input type="date" id="conTo"></label><label>Measures<span class="row2" style="margin:4px 0 0"><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="conGmv" checked style="width:auto;min-height:0"> GMV</label><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="conCc" checked style="width:auto;min-height:0"> OB CC</label><label class="note" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="conCa" style="width:auto;min-height:0"> CA</label></span></label><label>Rank by<select id="conRank"><option value="gmv">GMV</option><option value="cc">OB CC</option><option value="ca">CA</option></select></label><label>Qualify only if<span class="row2" style="margin:4px 0 0;flex-wrap:nowrap"><select id="conQm" style="width:auto"><option value="cc">OB CC</option><option value="gmv">GMV ₹</option><option value="ca">CA</option></select><input type="number" id="conQv" min="0" placeholder="at least, e.g. 100"></span></label><label>Prizes for top places ₹ (in order)<input id="conPz" placeholder="e.g. 5000, 3000, 2000"></label><p class="note" style="grid-column:1/-1;margin:0">Each BD's numbers come live from CareSense with the same logic as the incentive (GMV = OB + IB partner campaigns; OB CC as in the BD GMV dashboard; CA = campaigns that crossed ₹10,000 raised within the dates), refreshed on every sync. Leave the dates empty for a non-contest announcement.</p></div><label class="full">Participant results instead (optional XLSX/CSV: a BD ID or BD Name column plus up to 6 key columns such as Cases, GMV, Rank, Prize)<input id="anRes" type="file" accept=".csv,.xlsx,.xls"></label><div class="full row2" style="margin:0"><button class="pri" id="anPost">Publish</button><span class="note">Visible to every BD, CL and RH who can open this page. Each person sees only their own result, and CLs and RHs also see their team.</span></div></div>
+  </section>
+  <section class="panel"><header><h2>All announcements</h2></header><div id="annList"></div></section>
+  </section>
+  <section data-v="faq" hidden>
+  <div class="vhead"><h2>Policy &amp; Formula FAQ</h2><p>The agreed CF BD payout rules and how each number is worked out.</p></div>
+  <section class="panel faq" aria-label="Policy FAQs"><header><h2>Policy FAQs</h2></header>
+    <details><summary>How is the ₹20,000 per-case cap applied, and does it carry over?</summary><p>The cap is per campaign (slug) per calendar month and resets on the 1st. Example: a Plan 8% case raises ₹15,00,000 in Month 1 for a BD at the 1.75% rate. Raw incentive = (1.75% + 0.35%) × ₹15,00,000 = ₹31,500, so ₹20,000 is paid and the ₹11,500 above the cap is not carried forward. In Month 2 the same case raises ₹5,00,000: (1.75% + 0.35%) × ₹5,00,000 = ₹10,500, paid in full because the cap starts again at ₹0. (The example uses the Plan 8% booster, which applies to months up to Nov 2026 only.)</p></details>
+    <details><summary>When does a BD unlock incentive?</summary><p>Only when OB CC TvA is at least 80% and overall GMV (OB+IB) TvA is at least 80%. The campaign (DIY) part also needs DMP verified TvA of at least 70%; Accelerate and C2C add-ons do not.</p></details>
+    <details><summary>What happens at 75%–79.9%?</summary><p>The BD stays at ₹0 by default. The Super Admin sees them as Near-Miss, with the exact shortfall and the payout at the 75–80% grace row/column, and can grant a grace unlock with a written reason. Nobody is awarded automatically.</p></details>
+    <details><summary>Which campaigns earn incentive?</summary><p>A campaign tagged to the BD that raised money this month and has raised at least ₹10,000 in total. CPN campaigns, inside-sales campaigns and inbound campaigns at non-partner hospitals are not eligible.</p></details>
+    <details><summary>How is the form-fill penalty worked out?</summary><p>If form fill is under 75%, 10% of the gross incentive (campaign incentive + Accelerate + C2C) is deducted. Spot incentive and manual adjustments are added after the penalty.</p></details>
+    <details><summary>What is the exact payout formula?</summary><p>For each eligible campaign: GMV this month × (matrix rate + 0.35% if the campaign is on Plan 8%, for months up to Nov 2026 only; from Dec 2026 there is no booster), capped at ₹20,000 per campaign per month. Campaign base = the sum over eligible campaigns (only if DMP verified TvA ≥ 70%). Gross = campaign base + Accelerate (₹2,000 × eligible Accelerate leads) + C2C (2% of C2C incremental revenue). Final = gross − form-fill penalty + spot incentive ± manual adjustment, never below ₹0.</p></details>
+    <details><summary>What counts in GMV and CC?</summary><p>Exactly the BD GMV dashboard logic, credited to the campaign's BDM. CC = outbound campaigns created in the month (Main, DIY, Medical, Non-SMA, excluding test, duplicate and dead-lead cases). GMV = this month's successful donations on OB campaigns (partner and non-partner hospitals) and IB campaigns at partner hospitals. A hospital is a partner if it is on the month's hospital target list.</p></details>
+    <details><summary>How is DMP verified TvA worked out?</summary><p>Accelerate leads created by the BD that first moved to a verified stage during the month, divided by the BD's verified target. Under 70% withholds only the campaign (DIY) part; Accelerate and C2C are still paid. Eligible Accelerate leads are those with a shoot date in the month.</p></details>
+    <details><summary>What is "revenue" and the 1% guardrail?</summary><p>Revenue follows the BD GTM drill-down: tip and convenience fee (both ÷ 1.18) + FRC + FRC upsells, for outbound and partner campaigns, excluding SMA and CPN BDs, for the full calendar month. Total incentive should stay at or below 1% of revenue; the gauge on the last KPI card turns red above 1%.</p></details>
+    <details><summary>How are the matrix bands read?</summary><p>Each band starts at its lower number: 80% up to just under 86% is "80–85%", and 100% or more is "100%+". Rows are GMV TvA, columns are CC TvA.</p></details>
+    <details><summary>Where do the numbers come from?</summary><p>Roster, hierarchy and targets come from the BD roster in CareSense (an uploaded targets file overrides them). OB CC, GMV, pricing plan, DMP verified and eligible Accelerate leads come from CareSense for the billing month. Form fill is the share of the BD's OB campaigns created that month that raised more than ₹17,500 (by month end) and have a filled MediBuddy insurance form: an active Initial Attachment Part B record with the OTP declaration verified, both done within the same month (switchable in Settings). A BD with no such campaign gets no penalty. C2C revenue is entered by the Super Admin.</p></details>
+  </section>
+  </section>
+</div></main>
+</div>
+
+<div class="drawer" id="dAnn"><div class="in"><div class="row2"><h2 style="flex:1" id="annDT">Announcement</h2><button data-close>Close</button></div><div id="annDB"></div></div></div>
+<div class="drawer" id="dAudit"><div class="in"><div class="row2"><h2 style="flex:1">Audit diff</h2><button data-close>Close</button></div><div id="auditBody"></div></div></div>
+<div class="drawer" id="dRules"><div class="in"><div class="row2"><h2 style="flex:1">Rules &amp; recipients</h2><button data-close>Close</button></div><div id="rulesBody"></div></div></div>
+<div class="drawer" id="dPeople"><div class="in"><div class="row2"><h2 style="flex:1">People &amp; access</h2><button data-close>Close</button></div><div id="peopleBody"></div></div></div>
+<div class="drawer" id="dAppr"><div class="in"><div class="row2"><h2 style="flex:1">Approval &amp; payout</h2><button data-close>Close</button></div><div id="apprBody"></div></div></div>
+<div class="modal" id="confirm"><div class="box"><h2 style="font-size:19px" id="cfT"></h2><div id="cfB" style="margin:10px 0;font-size:14px"></div><div class="row2"><button class="pri" id="cfOk">Send</button><button id="cfNo">Cancel</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const SQL_BD="WITH t AS (SELECT toInt64(bd_id) bd_id, any(bd_name) bd_name, any(bd_city) city, any(cl_name) cl, any(rh_name) rh, any(region) region, max(focus_floater) ff, any(bd_status) st, sum(ob_cc_target) cc_t, sum(ob_gmv_target) + sum(ib_gmv_target) gmv_t, sum(verified_target) ver_t, sum(eligible_target) elig_t FROM impactguru.bd_employee_history WHERE year_month = toDate('{M}') GROUP BY bd_id), cc AS (SELECT toInt64OrZero(bdm_id) bd_id, uniqExact(id) ob_cc, uniqExactIf(id, mb_status = 'YES') cc_mb FROM impactguru.master_campaigns FINAL WHERE camp_created_date >= toDate('{M}') AND camp_created_date < toDate('{M}') + INTERVAL 1 MONTH AND campaign_type = 'Main' AND diy_dmp = 'DIY' AND beneficiary_type = 'Medical' AND slug_title <> 'help-igf-csr' AND sma_non_sma = 'Non-SMA' AND lower(ifNull(team,'')) LIKE '%outbound%' AND slug_title NOT LIKE '%test%' AND (reason_dead_lead NOT IN ('Duplicate Lead','Internal Staff Testing','Campaigner Testing the website','Wrong Number') OR reason_dead_lead IS NULL) AND (closed_reason NOT IN ('Duplicate Lead','Internal Staff Testing','Campaigner Testing the website','Wrong Number') OR closed_reason IS NULL) GROUP BY bd_id), ffc AS (SELECT toInt64OrZero(m.bdm_id) bd_id, uniqExactIf(m.id, ifNull(r.raised,0) > 17500) cc17, uniqExactIf(m.id, ifNull(r.raised,0) > 17500 AND ins.ok = 1) cc17_ff, uniqExactIf(m.id, ifNull(r.raised,0) > 17500 AND ins.ok_any = 1) cc17_ffany FROM impactguru.master_campaigns AS m FINAL LEFT JOIN (SELECT toInt64(field_id) cid, sum(amount) raised FROM impactguru.master_donations FINAL WHERE created_date < toDate('{M}') + INTERVAL 1 MONTH AND status != -1 AND payment_status = 1 AND parent_donation_id = 0 AND donation_type IN (1,6,7,9) GROUP BY cid) AS r ON r.cid = toInt64(m.id) LEFT JOIN (SELECT toInt64(module_id) cid, max(is_verified = 1 AND toDate(toTimeZone(created_at,'Asia/Kolkata')) < toDate('{M}') + INTERVAL 1 MONTH) ok_any, max(is_verified = 1 AND toDate(toTimeZone(created_at,'Asia/Kolkata')) >= toDate('{M}') AND otp_verified_at IS NOT NULL AND toDate(toTimeZone(otp_verified_at,'Asia/Kolkata')) < toDate('{M}') + INTERVAL 1 MONTH) ok FROM impactguru.impactguru_live_db_insurances FINAL WHERE module_type = 30 AND status = 1 AND _peerdb_is_deleted = 0 GROUP BY cid) AS ins ON ins.cid = toInt64(m.id) WHERE m.camp_created_date >= toDate('{M}') AND m.camp_created_date < toDate('{M}') + INTERVAL 1 MONTH AND m.campaign_type = 'Main' AND m.diy_dmp = 'DIY' AND m.beneficiary_type = 'Medical' AND m.slug_title <> 'help-igf-csr' AND m.sma_non_sma = 'Non-SMA' AND lower(ifNull(m.team,'')) LIKE '%outbound%' AND m.slug_title NOT LIKE '%test%' AND (m.reason_dead_lead NOT IN ('Duplicate Lead','Internal Staff Testing','Campaigner Testing the website','Wrong Number') OR m.reason_dead_lead IS NULL) AND (m.closed_reason NOT IN ('Duplicate Lead','Internal Staff Testing','Campaigner Testing the website','Wrong Number') OR m.closed_reason IS NULL) GROUP BY bd_id), al AS (SELECT toInt64(a.id) aid, toInt64(q.created_by) bd_id, a.shoot_date sd FROM impactguru.impactguru_live_db_bd_accelerate_lead AS a FINAL INNER JOIN (SELECT id, created_by FROM impactguru.impactguru_live_db_quick_lead FINAL) AS q ON toInt64(q.id) = toInt64(a.lead_id) WHERE a._peerdb_is_deleted = 0), ver AS (SELECT toInt64(lead_id) aid, min(toDate(toTimeZone(created_at,'Asia/Kolkata'))) vd FROM impactguru.impactguru_live_db_bd_accelerate_lead_comment FINAL WHERE _peerdb_is_deleted = 0 AND status = 1 AND new_status IN (3,14,16,19,21,22,24,27,29,31,32,33,34,35,36,38,39,40,46,20,23,28,41,42,43,48,6,10,45) GROUP BY aid), acc AS (SELECT al.bd_id bd_id, uniqExactIf(al.aid, ver.vd >= toDate('{M}') AND ver.vd < toDate('{M}') + INTERVAL 1 MONTH) ver_n, uniqExactIf(al.aid, al.sd IS NOT NULL AND toDate(al.sd) >= toDate('{M}') AND toDate(al.sd) < toDate('{M}') + INTERVAL 1 MONTH) elig_n FROM al LEFT JOIN ver ON ver.aid = al.aid GROUP BY al.bd_id) SELECT t.bd_id, t.bd_name, t.city, t.cl, t.rh, t.region, t.ff, t.st, t.cc_t, round(t.gmv_t) gmv_t, t.ver_t, t.elig_t, ifNull(cc.ob_cc,0) ob_cc, ifNull(cc.cc_mb,0) cc_mb, ifNull(ffc.cc17,0) cc17, ifNull(ffc.cc17_ff,0) cc17_ff, ifNull(ffc.cc17_ffany,0) cc17_ffany, ifNull(acc.ver_n,0) ver_n, ifNull(acc.elig_n,0) elig_n FROM t LEFT JOIN cc ON cc.bd_id = t.bd_id LEFT JOIN acc ON acc.bd_id = t.bd_id LEFT JOIN ffc ON ffc.bd_id = t.bd_id ORDER BY t.ff, t.bd_name";
+const SQL_CAMP="WITH bht AS (SELECT toInt64OrNull(toString(partner_id)) pid, any(type) type FROM impactguru.bd_hospitals_target WHERE year_month = toDate('{M}') GROUP BY pid), pm AS (SELECT toInt64OrNull(toString(partner_id_dup)) dup, any(toInt64OrNull(toString(partner_id_org))) org FROM impactguru.org_partner_id_mapping GROUP BY dup), d AS ( SELECT field_id, sumIf(amount, created_date >= toDate('{M}')) gmv_m, sum(amount) gmv_cum FROM impactguru.master_donations FINAL WHERE created_date < toDate('{M}') + INTERVAL 1 MONTH AND status != -1 AND payment_status = 1 AND parent_donation_id = 0 AND donation_type IN (1,6,7,9) AND diy_dmp = 'DIY' GROUP BY field_id HAVING gmv_m > 0 ), c AS ( SELECT cmt.id id, cmt.slug_title slug, cmt.title title, toInt64OrZero(cmt.bdm_id) bd_id, cmt.plan_type plan, multiIf(lower(cmt.team) LIKE '%outbound%','OB', lower(cmt.team) LIKE '%inside%','Inside','IB') src, cmt.new_perf_date npd, toInt64OrNull(toString(if(cmt.partner_id IS NULL OR cmt.partner_id = 0, cmt.hospital_id, cmt.partner_id))) pid0 FROM impactguru.master_campaigns AS cmt FINAL WHERE cmt.id IN (SELECT field_id FROM d) AND cmt.campaign_type = 'Main' AND cmt.diy_dmp = 'DIY' AND cmt.beneficiary_type = 'Medical' AND cmt.slug_title <> 'help-igf-csr' AND cmt.sma_non_sma = 'Non-SMA' AND toInt64OrZero(cmt.bdm_id) IN (SELECT toInt64(bd_id) FROM impactguru.bd_employee_history WHERE year_month = toDate('{M}')) ) SELECT c.id, c.slug, c.title, c.bd_id, ifNull(c.plan,'') plan, c.src, if(ifNull(b.type,'') = '', 'Non-Partner', 'Partner') htype, toString(c.npd) npd, round(d.gmv_m) gmv, round(d.gmv_cum) gmv_cum FROM c LEFT JOIN pm ON pm.dup = c.pid0 LEFT JOIN bht b ON b.pid = if(pm.org IS NOT NULL AND pm.org != 0, pm.org, c.pid0) INNER JOIN d ON d.field_id = c.id ORDER BY c.bd_id, gmv DESC";const SQL_REV="WITH bht AS (SELECT toInt64OrNull(toString(partner_id)) pid, any(type) type FROM impactguru.bd_hospitals_target WHERE year_month = toDate('{M}') GROUP BY pid), pm AS (SELECT toInt64OrNull(toString(partner_id_dup)) dup, any(toInt64OrNull(toString(partner_id_org))) org FROM impactguru.org_partner_id_mapping GROUP BY dup), usd AS (SELECT ifNull(argMax(toFloat64(USD), created), 91.5) r FROM impactguru.impactguru_live_db_currency_rate FINAL WHERE toDate(created) < toDate('{M}') + INTERVAL 1 MONTH AND toFloat64(USD) > 0), cm AS (SELECT toInt64(id) cid, toInt64OrZero(bdm_id) bd, campaign_type, slug_title, multiIf(lower(team) LIKE '%outbound%','Outbound', lower(team) LIKE '%inside%','Inside','Inbound') io, toInt64OrNull(toString(if(partner_id IS NULL OR partner_id = 0, hospital_id, partner_id))) pid0 FROM impactguru.master_campaigns FINAL WHERE diy_dmp='DIY' AND NOT (lower(ifNull(disease,'')) IN ('sma type ii','spinal muscular atrophy','sma','sma type two','sma type one','sma type three','sma ii','sma type 2','spinal muscular atrophy type 1','sma type 1','spinal muscular dystrophy') OR lower(ifNull(disease,'')) LIKE '%spinal muscular atrophy sma%' OR lower(ifNull(disease,'')) LIKE '%sma - spinal muscular atrophy%' OR lower(ifNull(pusher_1_name,'')) IN ('divya singh','shijin alex','minal beligeri','deepak singh','nishita kumbhare')) AND toInt64OrZero(bdm_id) NOT IN (6118397,5778852,199694,6235577,6583898,6197634,6965829,7840724,6599347)), cmp AS (SELECT cm.cid cid, cm.bd bd, cm.campaign_type campaign_type, cm.slug_title slug_title, concat(if(ifNull(b.type,'')='','Non Partner','Partner'),' - ',cm.io) pt FROM cm LEFT JOIN pm ON pm.dup = cm.pid0 LEFT JOIN bht b ON b.pid = if(pm.org IS NOT NULL AND pm.org != 0, pm.org, cm.pid0)), tip AS (SELECT toInt64(dmt.field_id) tid, (sum(dmt.impact_amount) + sum(dmt.cp_amount)) / 1.18 v FROM impactguru.master_donations AS dmt FINAL INNER JOIN (SELECT toInt64(id) xid FROM impactguru.impactguru_live_db_campaigns FINAL WHERE role_id = 0) c ON c.xid = toInt64(dmt.field_id) WHERE dmt.created_date >= toDate('{M}') AND dmt.created_date < toDate('{M}') + INTERVAL 1 MONTH AND dmt.status != -1 AND dmt.payment_status = 1 AND dmt.parent_donation_id = 0 AND dmt.donation_type IN (1,6,7,9) GROUP BY tid), frc AS (SELECT toInt64(campaign_id) fid, sum(total_pg_inr + total_ig_inr + total_ig_premium_inr + total_subvention_inr + total_discount_inr + (total_pg_usd + total_ig_usd + total_ig_premium_usd + total_subvention_usd + total_discount_usd) * (SELECT r FROM usd)) v FROM impactguru.impactguru_live_db_campaign_daily_revenues FINAL WHERE _peerdb_is_deleted = 0 AND date IS NOT NULL AND toString(status) = '1' AND date >= toDate('{M}') AND date < toDate('{M}') + INTERVAL 1 MONTH GROUP BY fid), ups AS (SELECT toInt64(campaign_id) uid, sum(amount * sign * if(toString(currency_type) IN ('2','USD'), (SELECT r FROM usd), 1)) v FROM impactguru.impactguru_live_db_campaign_fees FINAL WHERE _peerdb_is_deleted = 0 AND status = 1 AND name = 'FRC' AND approved_at >= toDate('{M}') AND approved_at < toDate('{M}') + INTERVAL 1 MONTH GROUP BY uid) SELECT cmp.bd AS bd_id, round(sum(if(cmp.campaign_type='Main' AND cmp.slug_title <> 'help-igf-csr', ifNull(tip.v,0), 0)) + sum(if(cmp.slug_title != 'help-sma-1', ifNull(frc.v,0), 0)) + sum(ifNull(ups.v,0))) rev FROM cmp LEFT JOIN tip ON tip.tid = cmp.cid LEFT JOIN frc ON frc.fid = cmp.cid LEFT JOIN ups ON ups.uid = cmp.cid WHERE cmp.pt IN ('Partner - Outbound','Non Partner - Outbound','Partner Floater - Outbound','Partner Floater - Inbound','Partner - Inbound') GROUP BY bd_id";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=v=>v==null||isNaN(v)?'–':(v<0?'−':'')+'₹'+Math.abs(Math.round(v)).toLocaleString('en-IN');
+const pct=(v,d=1)=>v==null||isNaN(v)?'–':v.toFixed(d)+'%';
+const num=v=>{const n=Number(v);return isNaN(n)?0:n};
+const RATES=[[0.40,0.50,0.65,0.80,1.00,1.20],[0.45,0.55,0.70,0.85,1.05,1.25],[0.55,0.65,0.80,0.95,1.15,1.35],[0.65,0.75,0.90,1.05,1.25,1.45],[0.80,0.90,1.05,1.20,1.40,1.60],[0.95,1.05,1.20,1.35,1.55,1.75]];
+const BANDS=['75–80%','80–85%','86–90%','91–95%','96–100%','100%+'];
+const band=x=>x>=100?5:x>=96?4:x>=91?3:x>=86?2:x>=80?1:0;
+const CFG0={unlock:80,bandLow:75,gapCC:1,gapGMV:25000,dmpGate:70,ffGate:75,ffMonth:true,ffPen:10,cap:20000,boost:0.35,boostTo:'2026-11',accel:2000,c2c:2,act:10000,revenue:0,inactive:false,scope:'Floater'};
+const LISTS0={approval:[],approver:'',payout:[],supers:[],report:[],reportOn:true};
+const S={month:'',bds:[],camps:[],synced:null,cfg:{...CFG0},lists:{...LISTS0},roles:{},adj:{bd:{},camp:{}},targets:{},verified:false,verifiedAt:null,changes:[],appr:{status:'none'},locked:false,open:null,status:'All',view:'none',scope:null,me:null};
+let db=null,mcp=null,dl=null,user=null,admin=false,saveT=null,autoT=null,rows=[],all=[];
+
+// ---------- theme ----------
+document.documentElement.dataset.theme='light';try{localStorage.removeItem('igTheme')}catch{}
+
+// ---------- months ----------
+(()=>{const d=new Date(),o=[];for(let i=0;i<7;i++){const x=new Date(d.getFullYear(),d.getMonth()-i,1);const v=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();o.push(`<option value="${v}">${x.toLocaleString('en-IN',{month:'short',year:'numeric'})} (1–${i===0?d.getDate()+' MTD':last})</option>`)}$('#fMonth').innerHTML=o.join('');$('#fMonth').selectedIndex=1;S.month=$('#fMonth').value})();
+
+function say(t,err){const m=document.createElement('div');m.className='msg'+(err?' err':'');m.textContent=t;$('#msgs').prepend(m);setTimeout(()=>m.remove(),err?16000:8000)}
+function ask(title,html,okText){return new Promise(res=>{$('#cfT').textContent=title;$('#cfB').innerHTML=html;$('#cfOk').textContent=okText||'Send';$('#confirm').classList.add('on');const done=v=>{$('#confirm').classList.remove('on');$('#cfOk').onclick=$('#cfNo').onclick=null;res(v)};$('#cfOk').onclick=()=>done(true);$('#cfNo').onclick=()=>done(false)})}
+
+// ---------- calculation ----------
+// Plan 8% booster applies only up to and including the month in Rules (default Nov 2026; Vaibhav, 11 Dec 2026)
+const boostOn=()=>!S.cfg.boostTo||String(S.month)<=String(S.cfg.boostTo);
+function calc(){
+ const c=S.cfg,byBd={};S.camps.forEach(x=>(byBd[x.bd_id]??=[]).push(x));
+ all=S.bds.filter(b=>c.scope==='All'||b.ff==='Floater'||b.ff==='Focus').map(b=>{
+  const a=S.adj.bd[b.bd_id]||{},t=S.targets[b.bd_id]||{};
+  const ccT=t.cc??num(b.cc_t),gmvT=t.gmv??num(b.gmv_t),verT=t.ver??num(b.ver_t),ccA=t.ccA??num(b.ob_cc),verA=num(b.ver_n);
+  const cs=byBd[b.bd_id]||[];
+  const counts=x=>x.src==='OB'||(x.src==='IB'&&x.htype==='Partner');
+  const gmvA=t.gmvA??cs.filter(counts).reduce((s,x)=>s+x.gmv,0),revA=num(b.rev);
+  const ccTvA=ccT>0?ccA/ccT*100:null,gmvTvA=gmvT>0?gmvA/gmvT*100:null,verTvA=verT>0?verA/verT*100:null;
+  const ccNeed=Math.max(0,Math.ceil(ccT*c.unlock/100)-ccA),gmvNeed=Math.max(0,gmvT*c.unlock/100-gmvA);
+  const ccOk=ccTvA!=null&&ccTvA>=c.unlock,gmvOk=gmvTvA!=null&&gmvTvA>=c.unlock;
+  const ccNear=ccTvA!=null&&(ccTvA>=c.bandLow||ccNeed<=c.gapCC),gmvNear=gmvTvA!=null&&(gmvTvA>=c.bandLow||gmvNeed<=c.gapGMV);
+  const excluded=(!c.inactive&&b.st==='Inactive')||ccT<=0||gmvT<=0;
+  let status=excluded?'Excluded':ccOk&&gmvOk?'Unlocked':(ccOk||ccNear)&&(gmvOk||gmvNear)?'Near-miss':'Locked';
+  if(a.grace==='YES'&&status!=='Unlocked'&&!excluded)status='Grace unlocked';
+  const paid=status==='Unlocked'||status==='Grace unlocked';
+  const rc=[gmvOk?band(gmvTvA):0,ccOk?band(ccTvA):0];
+  const dmpOk=verT<=0||verTvA>=c.dmpGate;
+  const ff=a.ff!=null&&a.ff!==''?num(a.ff):num(b.cc17)>0?num(c.ffMonth===false?b.cc17_ffany:b.cc17_ff)/num(b.cc17)*100:null;
+  const price=r=>cs.map(x=>{const o=S.adj.camp[x.id]||{};let why='';
+   if(b.ff==='CPN')why='CPN campaign';else if(x.src==='Inside')why='Inside-sales campaign';else if(x.src==='IB'&&x.htype!=='Partner')why='IB at a non-partner hospital';else if(!(x.gmv>0))why='No GMV this month';else if(x.gmv_cum<c.act)why='Not activated (under ₹'+c.act.toLocaleString('en-IN')+' raised)';
+   let elig=!why;if(o.elig==='YES')elig=true;if(o.elig==='NO'){elig=false;why=why||'Set to not eligible by admin'}
+   const raw=elig?x.gmv*(r+(x.plan==='Plan 8%'&&boostOn()?c.boost:0))/100:0;let pay=Math.min(raw,c.cap);if(o.pay!=null&&o.pay!=='')pay=num(o.pay);
+   return {...x,elig,why:elig?(o.elig==='YES'&&why?'Admin override':''):why,raw,pay,capped:raw>c.cap,ovr:!!(o.elig||(o.pay!=null&&o.pay!==''))}});
+  const total=(r,isPaid)=>{const pc=price(r);const base=isPaid&&dmpOk?pc.reduce((s,x)=>s+x.pay,0):0;
+   const accel=isPaid?num(b.elig_n)*c.accel:0,c2c=isPaid?num(a.c2c)*c.c2c/100:0,gross=base+accel+c2c;
+   const pen=ff!=null&&ff<c.ffGate?gross*c.ffPen/100:0,cp=num((S.cprize||{})[b.bd_id]),spot=num(a.spot)+cp,man=num(a.manual);
+   return {pc,base,accel,c2c,gross,pen,spot,cp,man,final:Math.max(0,gross-pen+spot+man),eligGmv:isPaid?pc.filter(x=>x.elig).reduce((s,x)=>s+x.gmv,0):0}};
+  const r=paid?RATES[rc[0]][rc[1]]:0;
+  return {b,a,ccT,gmvT,verT,ccA,gmvA,revA,verA,ccTvA,gmvTvA,verTvA,ccNeed,gmvNeed,status,paid,rate:r,rc,dmpOk,ff,ref:status==='Near-miss'?total(RATES[rc[0]][rc[1]],true):null,...total(r,paid)}});
+ // role scope
+ const sc=S.scope;if(!admin&&sc)all=all.filter(r=>sc.role==='RH'?r.b.rh===sc.scope:sc.role==='CL'?r.b.cl===sc.scope:String(r.b.bd_id)===String(sc.scope));
+ if(!admin&&!sc)all=[];
+ const z=$('#fZone').value,rh=$('#fRh').value,cl=$('#fCl').value,q=$('#fQ').value.trim().toLowerCase();
+ rows=all.filter(r=>(!z||r.b.region===z)&&(!rh||r.b.rh===rh)&&(!cl||r.b.cl===cl)&&(!q||(r.b.bd_name+' '+r.b.bd_id).toLowerCase().includes(q)||r.pc.some(x=>String(x.slug).toLowerCase().includes(q))));
+ return rows}
+const label=r=>admin?r.status:(r.status==='Near-miss'?'Locked':r.status==='Grace unlocked'?'Unlocked':r.status);
+const pillCount=k=>{const s0=S.status;S.status=k;const n=rows.filter(passPill).length;S.status=s0;return n},passPill=r=>S.status==='All'||(S.status==='Unlocked'&&r.paid)||(S.status==='Near-miss'&&r.status==='Near-miss')||(S.status==='Penalty'&&r.ff!=null&&r.ff<S.cfg.ffGate&&r.status!=='Excluded')||(S.status==='Locked'&&!r.paid&&r.status!=='Excluded'&&!(admin&&r.status==='Near-miss'));
+
+// ---------- render ----------
+function opts(sel,vals,first){const cur=sel.value;sel.innerHTML=`<option value="">${first}</option>`+[...new Set(vals)].filter(Boolean).sort().map(v=>`<option${v===cur?' selected':''}>${esc(v)}</option>`).join('');if(cur&&![...sel.options].some(o=>o.value===cur))sel.value=''}
+function cascade(){const z=$('#fZone').value,rh=$('#fRh').value;const base=all.length?all:[];
+ opts($('#fZone'),base.map(r=>r.b.region),'All zones');opts($('#fRh'),base.filter(r=>!z||r.b.region===z).map(r=>r.b.rh),'All RHs');opts($('#fCl'),base.filter(r=>(!z||r.b.region===z)&&(!rh||r.b.rh===rh)).map(r=>r.b.cl),'All CLs')}
+function renderChg(){const el=$('#chgCards');if(!el)return;if(!admin){el.innerHTML='';return}
+ const L=S.changes.filter(x=>x.gap!=null),up=L.filter(x=>x.gap>0),dn=L.filter(x=>x.gap<0),zr=L.length-up.length-dn.length;
+ const su=up.reduce((s,x)=>s+x.gap,0),sd=dn.reduce((s,x)=>s-x.gap,0),pend=L.filter(x=>!x.rep).length,last=L.filter(x=>x.rep).map(x=>x.rep).sort().pop();
+ const pl=(n,a,b)=>n+' '+(n===1?a:b);
+ const nt=su-sd,cl=nt>0?'up':nt<0?'dn':'z';
+ el.innerHTML=`<div class="ccard ${cl}"><div class="l">Changes done in incentive</div><div class="v">${nt?`<span class="ar">${nt>0?'▲':'▼'}</span>`:''}${inr(Math.abs(nt))}</div><div class="s">${L.length?`Made ${pl(L.length,'change','changes')}: ${up.length} increased the incentive (+${inr(su)}), ${dn.length} decreased it (−${inr(sd)})`:'No changes made yet'}</div></div>
+ <div class="ccard nt"><div class="l">Net effect of changes · ${esc(S.month)}</div><div class="v">${su-sd>0?'+':su-sd<0?'−':''}${inr(Math.abs(su-sd))}</div><div class="s">${pl(L.length,'change','changes')} logged${zr?' ('+zr+' with no effect on the amount)':''}. ${S.lists.reportOn===false?'Auto email report is off.':pend?pl(pend,'change','changes')+' waiting for the auto email report.':last?'Last report emailed '+esc(new Date(last).toLocaleString('en-IN'))+'.':'No report sent yet.'} <a href="#" id="chgOpen">Open audit</a></div></div>`;
+ $('#chgOpen').onclick=e=>{e.preventDefault();openAudit()}}
+function render(){
+ calc();cascade();calc();const c=S.cfg;renderChg();
+ const P=[['All','All'],['Unlocked','Unlocked'],...(admin?[['Near-miss','Near-Miss (75%–79.9%)']]:[]),['Penalty','Penalty flagged (< 75% form fill)'],['Locked','Locked / No incentive']];
+ if(!admin&&S.status==='Near-miss')S.status='All';
+ $('#fStatus').innerHTML=P.map(([k,l])=>`<option value="${k}"${S.status===k?' selected':''}>${esc(l)} (${pillCount(k)})</option>`).join('');$('#fStatus').value=S.status;
+ const vis=rows.filter(passPill);
+ const kv=admin?all:vis,sum=k=>kv.reduce((s,r)=>s+r[k],0);// Command Center totals = whole month for Super Admin, not the Incentives filters
+ const gmv=sum('gmvA'),revT=sum('revA'),eg=sum('eligGmv'),gross=sum('gross'),pen=sum('pen'),net=sum('final'),npen=vis.filter(r=>r.pen>0).length;
+ const gtm=admin&&S.revSplit?Object.values(S.revSplit).reduce((a,b)=>a+b,0):0,den=gtm>0?gtm:revT;
+ const share=den>0?net/den*100:null,baseSh=den>0?sum('base')/den*100:0,addSh=den>0?(sum('accel')+sum('c2c'))/den*100:0,gShare=gmv>0?net/gmv*100:null,ownSh=revT>0?net/revT*100:null;
+ const rev=c.revenue>0?net/c.revenue*100:null;
+ if(!S.bds.length){$('#kpis').innerHTML='';$('#led tbody').innerHTML=`<tr><td colspan="15"><div class="empty">${admin?(mcp?'No live data for this month yet. Press <b>Sync live data</b> to pull it from CareSense.':'CareSense is not reachable in this view, and no synced data is saved for this month. Open this page in claude.ai with the CareSense connector added, then sync.'):(S.scope?'The Super Admin has not synced this month yet.':'You have not been given access to this register yet.<div style="margin-top:10px"><button class="pri" id="reqAcc">Request access</button><div class="note" id="reqStat" style="margin-top:6px">This tells the Super Admin you opened the page, so they can choose what you see.</div></div>')}</div></td></tr>`;$('#nmAlert').innerHTML='';$('#cbt tbody').innerHTML='';$('#cbCount').textContent='';['#clt','#rht','#act'].forEach(t=>$(t+' tbody').innerHTML='');renderMeta();return}
+ $('#kpis').innerHTML=`
+ <div class="kpi"><div class="l">${gtm>0?'Total revenue (BD GTM)':'Revenue of BDs in view'}</div><div class="v">${inr(den)}</div></div>
+ <div class="kpi"><div class="l">Gross incentive</div><div class="v">${inr(gross)}</div></div>
+ <div class="kpi"><div class="l">Form-fill penalty</div><div class="v" style="color:var(--red)">${pen?'−'+inr(pen):'₹0'}</div></div>
+ <div class="kpi"><div class="l">Spot incentive</div><div class="v">${inr(sum('spot'))}</div><div class="s">${inr(sum('cp'))} contest prizes · ${inr(sum('spot')-sum('cp'))} manual spot</div></div>
+ <div class="kpi hero"><div class="l">Net incentive</div><div class="v">${inr(net)}</div></div>
+ <div class="kpi"><div class="l">Incentive % of revenue</div><div class="v">${pct(share,2)}</div><div class="gauge" title="Policy cap 1%"><i class="${(share||0)>1?'over':''}" style="width:${Math.min(100,(share||0)/1.5*100)}%"></i></div></div>`;
+ const nm=all.filter(r=>r.status==='Near-miss');
+ $('#nmAlert').innerHTML=admin&&nm.length?`<div class="alert"><b>${nm.length} BD(s) in the 75%–79.9% near-miss band.</b> They stay at ₹0 unless you grant a grace unlock. <button data-pill="Near-miss">Review near-miss BDs</button></div>`:'';
+ const cls={Unlocked:'b-ok','Grace unlocked':'b-ok','Near-miss':'b-warn',Locked:'b-bad',Excluded:'b-mute'};
+ const chg=new Set(S.changes.map(x=>String(x.bd)));
+ vis.sort((x,y)=>y.final-x.final||(y.gmvTvA||0)-(x.gmvTvA||0));
+ const exp=$('#onePager').checked;
+ const rowH=r=>{const id=String(r.b.bd_id),open=exp||S.open===id,st=label(r);
+  return `<tr class="row${open?' open':''}${admin&&chg.has(id)?' chg':''}" data-bd="${esc(id)}"><td><b><span aria-hidden="true" style="display:inline-block;width:14px;color:var(--acc)">${open?'▾':'▸'}</span>${esc(r.b.bd_name)}</b><div class="note">ID ${esc(id)} · ${esc(r.b.city)} · ${r.pc.length} campaign(s)</div></td><td>${esc(r.b.region)} · ${esc(r.b.rh)}<div class="note">CL ${esc(r.b.cl)}</div></td>
+  <td class="n">${r.ccA} / ${r.ccT}</td><td class="n">${pct(r.ccTvA)}</td><td class="n">${inr(r.gmvA)}<div class="note">of ${inr(r.gmvT)} · rev ${inr(r.revA)}</div></td><td class="n">${pct(r.gmvTvA)}</td><td class="n">${r.verT>0?pct(r.verTvA):'no target'}${r.paid&&!r.dmpOk?'<div class="note" style="color:var(--red)">DIY withheld</div>':''}</td><td class="n">${pct(r.ff,0)}${r.b&&num(r.b.cc17)>0?'<div class="note">'+num(S.cfg.ffMonth===false?r.b.cc17_ffany:r.b.cc17_ff)+' of '+num(r.b.cc17)+(S.cfg.ffMonth===false?'':' · '+num(r.b.cc17_ffany)+' any date')+'</div>':''}</td>
+  <td><span class="badge ${cls[st]||'b-mute'}">${esc(st==='Locked'?'No incentive':st)}</span>${!r.paid&&r.status!=='Excluded'&&(r.ccNeed||r.gmvNeed)?`<div class="note">${[r.ccNeed?r.ccNeed+' CC':'',r.gmvNeed?inr(r.gmvNeed)+' GMV':''].filter(Boolean).join(' + ')} to 80%</div>`:''}${r.status==='Excluded'?`<div class="note">${r.b.st==='Inactive'?'inactive':'no target'}</div>`:''}</td>
+  <td class="n">${r.rate?r.rate.toFixed(2)+'%':'–'}</td><td class="n">${inr(r.gross)}</td><td class="n">${r.pen?'−'+inr(r.pen):'–'}</td><td class="n">${r.spot?inr(r.spot)+(r.cp?'<div class="note">incl. contest '+inr(r.cp)+'</div>':''):'–'}</td><td class="n">${r.man?(r.man<0?'−':'')+inr(Math.abs(r.man)):'–'}</td><td class="n"><b>${inr(r.final)}</b></td></tr>`+(open?detail(r):'')};
+ const role=admin?'Super Admin':(S.scope&&S.scope.role)||'BD',forceOpen=exp||!!$('#fQ').value.trim()||S.status!=='All';
+ S.oRh??=new Set();S.oCl??=new Set();
+ const gsum=a=>{const t={n:a.length,u:a.filter(r=>r.paid).length,ccA:0,ccT:0,gA:0,gT:0,gross:0,pen:0,sp:0,mn:0,f:0};a.forEach(r=>{t.ccA+=num(r.ccA);t.ccT+=num(r.ccT);t.gA+=num(r.gmvA);t.gT+=num(r.gmvT);t.gross+=r.gross;t.pen+=r.pen;t.sp+=r.spot;t.mn+=r.man;t.f+=r.final});return t};
+ const gRow=(lvl,key,name,sub,a,open,pad)=>{const t=gsum(a);return `<tr class="grp ${lvl}" data-g="${lvl}" data-k="${esc(key)}" style="cursor:pointer"><td style="padding-left:${pad}px"><b><span aria-hidden="true" style="display:inline-block;width:16px">${open?'▾':'▸'}</span>${lvl==='g1'?'RH':'CL'} · ${esc(name)}</b><div class="note">${esc(sub)}</div></td><td>${esc([...new Set(a.map(r=>r.b.region))].join(', '))}</td><td class="n">${t.ccA} / ${t.ccT}</td><td class="n">${t.ccT>0?pct(t.ccA/t.ccT*100):'–'}</td><td class="n">${inr(t.gA)}<div class="note">of ${inr(t.gT)}</div></td><td class="n">${t.gT>0?pct(t.gA/t.gT*100):'–'}</td><td></td><td></td><td><span class="note">${t.u} of ${t.n} unlocked</span></td><td></td><td class="n">${inr(t.gross)}</td><td class="n">${t.pen?'−'+inr(t.pen):'–'}</td><td class="n">${t.sp?inr(t.sp):'–'}</td><td class="n">${t.mn?(t.mn<0?'−':'')+inr(Math.abs(t.mn)):'–'}</td><td class="n"><b>${inr(t.f)}</b></td></tr>`};
+ const byK=(a,k)=>{const m={};a.forEach(r=>(m[r.b[k]]??=[]).push(r));return m};
+ const clBlock=(rh,list,pad)=>{const cm=byK(list,'cl'),ks=Object.keys(cm).sort();return ks.map(c=>{const key=rh+'|'+c,open=forceOpen||ks.length===1&&role==='CL'||S.oCl.has(key);return gRow('g2',key,c,cm[c].length+' BD(s)',cm[c],open,pad)+(open?cm[c].map(rowH).join(''):'')}).join('')};
+ let html='';
+ if(role==='BD')html=vis.map(rowH).join('');
+ else if(role==='CL')html=clBlock('',vis,12);
+ else{const rm=byK(vis,'rh'),ks=Object.keys(rm).sort();html=ks.map(rh=>{const open=forceOpen||ks.length===1&&role==='RH'||S.oRh.has(rh);return gRow('g1',rh,rh,new Set(rm[rh].map(r=>r.b.cl)).size+' CL(s) · '+rm[rh].length+' BD(s)',rm[rh],open,12)+(open?clBlock(rh,rm[rh],28):'')}).join('')}
+ $('#led tbody').innerHTML=html||'<tr><td colspan="15"><div class="empty">No BDs match these filters.</div></td></tr>';
+ renderTeams(vis);renderCamps(vis);renderMeta()}
+function renderTeams(vis){const agg=a=>{const t={n:a.length,u:a.filter(r=>r.paid).length,ccA:0,ccT:0,gA:0,gT:0,f:0};a.forEach(r=>{t.ccA+=num(r.ccA);t.ccT+=num(r.ccT);t.gA+=num(r.gmvA);t.gT+=num(r.gmvT);t.f+=r.final});return t};
+ const cells=t=>`<td class="n">${t.ccA} / ${t.ccT}</td><td class="n">${t.ccT>0?pct(t.ccA/t.ccT*100):'–'}</td><td class="n">${inr(t.gA)}<div class="note">of ${inr(t.gT)}</div></td><td class="n">${t.gT>0?pct(t.gA/t.gT*100):'–'}</td><td class="n"><b>${inr(t.f)}</b></td>`;
+ const by=(k)=>{const m={};vis.forEach(r=>(m[r.b[k]]??=[]).push(r));return m};
+ const cl=by('cl');$('#clt tbody').innerHTML=Object.keys(cl).sort().map(k=>{const a=cl[k],t=agg(a);return `<tr><td><b>${esc(k)}</b></td><td>${esc(a[0].b.rh)}<div class="note">${esc(a[0].b.region)}</div></td><td class="n">${t.n}</td><td class="n">${t.u}</td>${cells(t)}</tr>`}).join('')||'<tr><td colspan="9"><div class="empty">No CLs in view.</div></td></tr>';
+ const rh=by('rh');$('#rht tbody').innerHTML=Object.keys(rh).sort().map(k=>{const a=rh[k],t=agg(a);return `<tr><td><b>${esc(k)}</b></td><td>${esc([...new Set(a.map(r=>r.b.region))].join(', '))}</td><td class="n">${new Set(a.map(r=>r.b.cl)).size}</td><td class="n">${t.n}</td><td class="n">${t.u}</td>${cells(t)}</tr>`}).join('')||'<tr><td colspan="10"><div class="empty">No RHs in view.</div></td></tr>';
+ $('#act tbody').innerHTML=vis.slice().sort((a,b)=>b.accel-a.accel||num(b.b.elig_n)-num(a.b.elig_n)).map(r=>`<tr><td><b>${esc(r.b.bd_name)}</b><div class="note">ID ${esc(r.b.bd_id)}</div></td><td>${esc(r.b.rh)}<div class="note">CL ${esc(r.b.cl)}</div></td><td class="n">${r.verT>0?r.verT:'–'}</td><td class="n">${r.verA}</td><td class="n">${r.verT>0?pct(r.verTvA):'no target'}</td><td>${r.verT<=0?'<span class="note">n/a</span>':r.dmpOk?'<span class="badge b-ok">Met</span>':'<span class="badge b-bad">Not met</span>'}</td><td class="n">${num(r.b.elig_n)}</td><td><span class="badge ${r.paid?'b-ok':'b-mute'}">${esc(r.paid?'Unlocked':'No incentive')}</span></td><td class="n"><b>${inr(r.accel)}</b></td></tr>`).join('')||'<tr><td colspan="9"><div class="empty">No BDs in view.</div></td></tr>'}
+function renderCamps(vis){vis=vis||[];const f=($('#lF')||{}).value||'';const L=[];vis.forEach(r=>r.pc.forEach(x=>L.push([r,x])));
+ const P=L.filter(([r,x])=>(!f||(f==='elig'&&x.elig)||(f==='inel'&&!x.elig)||(f==='paid'&&r.paid&&r.dmpOk&&x.pay>0)||(f==='p8'&&x.plan==='Plan 8%')||(f==='cap'&&x.capped&&r.paid)));
+ P.sort((a,b)=>b[1].gmv-a[1].gmv);
+ $('#cbCount').textContent=P.length+' of '+L.length+' campaign(s) · '+vis.length+' BD(s)';
+ $('#cbt tbody').innerHTML=P.map(([r,x])=>`<tr><td><b>${esc(r.b.bd_name)}</b><div class="note">${esc(r.b.bd_id)} · ${esc(label(r))}</div></td><td><div class="ellip">${esc(x.title||x.slug)}</div><div class="note">${esc(x.slug)}</div></td><td>${esc(x.src)} · ${esc(x.htype)}</td><td>${esc(x.plan||'–')}${x.plan==='Plan 8%'&&boostOn()?'<div><span class="badge b-ok">+'+esc(S.cfg.boost)+'% booster</span></div>':''}</td><td>${x.elig?'<span class="badge b-ok">Yes</span>':'<span class="badge b-mute">No</span>'}<div class="note">${esc(x.why||(!r.paid?'BD not unlocked':!r.dmpOk?'DIY withheld (DMP gate)':''))}</div></td><td class="n">${inr(x.gmv)}</td><td class="n">${r.paid&&r.dmpOk?inr(x.pay):'₹0'}</td><td>${x.capped&&r.paid?'<span class="badge b-warn">Capped at '+inr(S.cfg.cap)+'</span><div class="note">raw '+inr(x.raw)+'</div>':x.elig&&r.paid?'<span class="note">Under cap</span>':'<span class="note">–</span>'}</td></tr>`).join('')||'<tr><td colspan="8"><div class="empty">No campaigns match.</div></td></tr>'}
+function renderMeta(){
+ $('#syncInfo').textContent=S.synced?'Live CareSense data for '+S.month+' · synced '+new Date(S.synced).toLocaleString('en-IN'):'Not synced for '+S.month;
+ const a=S.appr.status;$('#cycle').textContent=S.locked?'Paid out · cycle locked':a==='approved'?'Approved by '+(S.appr.by||'approver'):a==='sent'?'Awaiting approval':a==='rejected'?'Rejected: needs changes':S.verified?'Admin verified':'Draft';
+ $('#cycle').className='badge '+(S.locked||a==='approved'?'b-ok':a==='sent'?'b-warn':a==='rejected'?'b-bad':S.verified?'b-ok':'b-mute')}
+function detail(r){const a=r.a,id=esc(r.b.bd_id),t=S.targets[r.b.bd_id]||{},ro=!admin||S.locked;
+ const camps=r.pc.slice().sort((x,y)=>y.gmv-x.gmv);
+ const nmBox=admin&&(r.status==='Near-miss'||r.status==='Grace unlocked')&&r.ref!==undefined?`<div class="alert" style="margin-top:0">${r.status==='Near-miss'?`<span>Shortfall to 80%: <b>${[r.ccNeed?r.ccNeed+' more OB CC':'',r.gmvNeed?inr(r.gmvNeed)+' more GMV':''].filter(Boolean).join(' and ')||'none'}</b>. Grace payout at ${RATES[r.rc[0]][r.rc[1]].toFixed(2)}% (${BANDS[r.rc[0]]} GMV × ${BANDS[r.rc[1]]} CC): <b>${inr(r.ref.final)}</b>.</span>`:'<span>Grace unlock granted.</span>'}</div>`:'';
+ const edit=admin?`<div class="grid">
+  <label>Grant grace unlock<select data-f="grace" data-id="${id}" ${ro||r.status==='Unlocked'||r.status==='Excluded'?'disabled':''}><option value="">NO</option><option ${a.grace==='YES'?'selected':''}>YES</option></select></label>
+  <label>Spot incentive ₹<input type="number" data-f="spot" data-id="${id}" value="${esc(a.spot??'')}" ${ro?'disabled':''}></label>
+  <label>Manual adjustment +/- ₹<input type="number" data-f="manual" data-id="${id}" value="${esc(a.manual??'')}" ${ro?'disabled':''}></label>
+  <label>C2C incremental revenue ₹<input type="number" data-f="c2c" data-id="${id}" value="${esc(a.c2c??'')}" ${ro?'disabled':''}></label>
+  <label>Form fill % (blank = ${r.ff==null||a.ff?'system':pct(r.ff)})<input type="number" data-f="ff" data-id="${id}" value="${esc(a.ff??'')}" ${ro?'disabled':''}></label>
+  <label>OB CC target<input type="number" data-t="cc" data-id="${id}" value="${esc(t.cc??'')}" placeholder="${esc(r.b.cc_t)}" ${ro?'disabled':''}></label>
+  <label>GMV target ₹<input type="number" data-t="gmv" data-id="${id}" value="${esc(t.gmv??'')}" placeholder="${esc(r.b.gmv_t)}" ${ro?'disabled':''}></label>
+  <label>DMP verified target<input type="number" data-t="ver" data-id="${id}" value="${esc(t.ver??'')}" placeholder="${esc(r.b.ver_t)}" ${ro?'disabled':''}></label>
+  <label style="grid-column:1/-1">Reason (required for grace, spot, adjustment or campaign override)<input data-f="reason" data-id="${id}" value="${esc(a.reason??'')}" ${ro?'disabled':''}></label></div>`:'';
+ return `<tr class="det"><td colspan="15">${nmBox}${edit}
+ <div class="scroll"><table><thead><tr><th>Campaign (name &amp; slug)</th><th>Source · plan</th><th>Eligible?</th><th class="n">GMV</th><th class="n">Incentive</th>${admin?'<th>Admin override</th>':''}</tr></thead><tbody>
+ ${camps.map(x=>{const o=S.adj.camp[x.id]||{};return `<tr><td><div class="ellip">${esc(x.title||x.slug)}</div><div class="note">${esc(x.slug)}</div></td><td>${esc(x.src)} · ${esc(x.htype)}<div class="note">${esc(x.plan||'–')}</div></td><td>${x.elig?'<span class="badge b-ok">Yes</span>':'<span class="badge b-mute">No</span>'}<div class="note">${esc(x.why)}</div></td><td class="n">${inr(x.gmv)}</td><td class="n">${r.paid&&r.dmpOk?inr(x.pay):'₹0'}${x.capped&&r.paid?'<div class="note">capped at '+inr(S.cfg.cap)+'</div>':''}</td>
+  ${admin?`<td><div style="display:flex;gap:6px"><select style="width:90px" data-cf="elig" data-cid="${esc(x.id)}" aria-label="Override eligibility" ${ro?'disabled':''}><option value="">auto</option><option ${o.elig==='YES'?'selected':''}>YES</option><option ${o.elig==='NO'?'selected':''}>NO</option></select><input type="number" style="width:110px" placeholder="₹ payout" data-cf="pay" data-cid="${esc(x.id)}" value="${esc(o.pay??'')}" ${ro?'disabled':''}></div></td>`:''}</tr>`}).join('')||'<tr><td colspan="6" class="note">No campaigns with GMV this month.</td></tr>'}
+ </tbody></table></div>
+ <div class="sum"><span>Campaign incentive <b>${inr(r.base)}</b>${r.paid&&!r.dmpOk?' (withheld: DMP verified under '+S.cfg.dmpGate+'%)':''}</span><span>Add-ons <b>${inr(r.accel+r.c2c)}</b> (Accelerate ${num(r.b.elig_n)} × ${inr(S.cfg.accel)}, C2C ${inr(r.c2c)})</span><span>Form-fill penalty <b>${r.pen?'−'+inr(r.pen):'₹0'}</b></span><span>Spot incentive <b>${inr(r.spot)}</b>${r.cp?' (contest prize '+inr(r.cp)+')':''}</span><span>Adjustment <b>${r.man<0?'−':''}${inr(Math.abs(r.man))}</b></span><span>Final payout <b>${inr(r.final)}</b></span></div>
+ </td></tr>`}
+
+// ---------- data: live sync + shared snapshot ----------
+const CAMP_KEYS=['id','slug','title','bd_id','plan','src','htype','gmv','gmv_cum'];
+function setData(bds,camps){S.bds=bds.map(r=>({...r,bd_id:String(r.bd_id??r['t.bd_id']),region:r.region||'Not tagged',rh:r.rh||'Not tagged',cl:r.cl||'Not tagged'}));S.camps=camps.map(r=>({...r,id:String(r.id),bd_id:String(r.bd_id),gmv:num(r.gmv),gmv_cum:num(r.gmv_cum)}))}
+async function sync(){
+ if(!admin)return;if(!mcp){say('Live sync needs the CareSense connector in this view. Open the page in claude.ai with CareSense added.',true);return}
+ const m=S.month;if(!/^\d{4}-\d{2}$/.test(m))return;const M=m+'-01';
+ $('#bSync').disabled=true;$('#bSync').textContent='Syncing…';
+ try{const q=s=>mcp.callTool('CareSense','run_clickhouse_query',{sql:s.replaceAll('{M}',M)});
+  const [a,b,rv]=await Promise.all([q(SQL_BD),q(SQL_CAMP),q(SQL_REV)]);const pa=a.payload,pb=b.payload,pr=rv.payload;
+  if(!pr||!Array.isArray(pr.rows)||pr.rejected)throw {message:'Revenue query failed: '+((pr&&pr.message)||'no result')};
+  const revBy={};pr.rows.forEach(r=>{revBy[String(r.bd_id)]=(revBy[String(r.bd_id)]||0)+num(r.rev)});const ffBy={};pa.rows.forEach(r=>{const id=String(r.bd_id??r['t.bd_id']);r.rev=revBy[id]||0;ffBy[id]=r.ff});
+  const sp={Floater:0,Focus:0,DMP:0,CPN:0,None:0};Object.entries(revBy).forEach(([id,v])=>{const f=ffBy[id];sp[f in sp?f:'None']+=v});S.revSplit=sp;
+  if(!pa||!Array.isArray(pa.rows)||pa.rejected||!pb||!Array.isArray(pb.rows)||pb.rejected)throw {message:(pa&&pa.message)||(pb&&pb.message)||'CareSense returned no result'};
+  if(m!==S.month)return;
+  setData(pa.rows,pb.rows);S.synced=Date.now();
+  // achieved CC/GMV come from this live pull (same logic as the CareSense BD GMV dashboard); drop any saved copies so they never go stale
+  if(!S.locked){let ov=0;Object.values(S.targets||{}).forEach(t=>{if(t&&('ccA' in t||'gmvA' in t)){delete t.ccA;delete t.gmvA;ov++}});if(ov)persist()}
+  render();publishSnap();conRefresh(false);
+  say('Synced '+S.bds.length+' BDs and '+S.camps.length+' campaigns from CareSense for '+m+'.')}
+ catch(e){const c=e&&e.code;say(c==='server_not_connected'?'Add the CareSense connector in claude.ai Settings → Connectors, then sync again.':c==='needs_reauth'?'Reconnect CareSense in claude.ai Settings → Connectors.':c==='approval_required'||c==='not_in_manifest'?'Allow CareSense for this page, then press Sync again.':'Sync failed: '+((e&&e.message)||e),true)}
+ finally{$('#bSync').disabled=false;$('#bSync').textContent='Sync live data'}}
+async function publishSnap(){if(!db)return;const m=S.month;try{
+ const ch=[];for(let i=0;i<S.camps.length;i+=150)ch.push(S.camps.slice(i,i+150).map(x=>CAMP_KEYS.map(k=>k==='title'?String(x.title||'').slice(0,90):x[k])));
+ await db.doc('snaps/'+m+'/parts/bds').set({rows:S.bds});
+ for(let i=0;i<ch.length;i++)await db.doc('snaps/'+m+'/parts/c'+i).set({rows:ch[i]});
+ await db.doc('snaps/'+m).set({syncedAt:S.synced,parts:ch.length,revSplit:S.revSplit||null});queueViews()}catch(e){say('Synced, but the shared copy for RH/CL/BD viewers could not be saved: '+(e.message||e),true)}}
+async function loadSnap(m){if(!db)return false;try{const meta=await db.doc('snaps/'+m).get();if(!meta.exists)return false;const md=meta.data();S.revSplit=md.revSplit||null;
+ const b=await db.doc('snaps/'+m+'/parts/bds').get();const parts=await Promise.all(Array.from({length:md.parts||0},(_,i)=>db.doc('snaps/'+m+'/parts/c'+i).get()));
+ if(m!==S.month)return false;setData(b.exists?b.data().rows:[],parts.flatMap(p=>p.exists?p.data().rows.map(a=>Object.fromEntries(CAMP_KEYS.map((k,i)=>[k,a[i]]))):[]));S.synced=md.syncedAt;return true}catch(e){return false}}
+function persist(){if(!db||!admin)return;clearTimeout(saveT);saveT=setTimeout(()=>{db.doc('months/'+S.month).set(JSON.parse(JSON.stringify({adj:S.adj,targets:S.targets,verified:S.verified,verifiedAt:S.verifiedAt,changes:S.changes.slice(-1000),appr:S.appr,locked:S.locked,cprize:S.cprize||{}}))).then(queueViews).catch(e=>say('Could not save: '+(e.message||e),true))},600)}
+function persistCfg(){if(!db||!admin)return;db.doc('config/app').set(JSON.parse(JSON.stringify({cfg:S.cfg,lists:S.lists,roles:S.roles}))).then(queueViews).catch(e=>say('Could not save settings: '+(e.message||e),true))}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timed out')),ms))]);
+async function loadMonth(){const m=S.month;S.adj={bd:{},camp:{}};S.targets={};S.verified=false;S.changes=[];S.appr={status:'none'};S.locked=false;S.bds=[];S.camps=[];S.synced=null;S.revSplit=null;S.open=null;S.cprize={};render();
+ if(!admin){const v=VIEW&&VIEW.months&&VIEW.months[m];if(v){setData(v.bds||[],(v.camps||[]).map(a=>Object.fromEntries(CAMP_KEYS.map((k,i)=>[k,a[i]]))));S.adj={bd:{...(v.adj&&v.adj.bd||{})},camp:{...(v.adj&&v.adj.camp||{})}};S.targets={...(v.targets||{})};S.cprize={...(v.cprize||{})};S.locked=!!v.locked;S.verified=!!v.verified;S.synced=v.synced}render();return}
+ if(db){try{const s=await withTimeout(db.doc('months/'+m).get(),10000);if(m!==S.month)return;if(s.exists){const d=s.data();S.adj=JSON.parse(JSON.stringify(d.adj||{}));S.adj.bd??={};S.adj.camp??={};S.targets={...(d.targets||{})};S.verified=!!d.verified;S.verifiedAt=d.verifiedAt||null;S.changes=[...(d.changes||[])];S.appr={...(d.appr||{status:'none'})};S.locked=!!d.locked;S.cprize={...(d.cprize||{})}}}catch(e){say('Saved changes for this month could not be loaded ('+(e.message||e)+').',true)}
+  await loadSnap(m)}
+ if(!S.locked){const p=await loadPrizes(m);if(m===S.month)S.cprize=p}
+ render();if(admin&&S.changes.some(x=>x.gap!=null&&!x.rep))queueReport();if(admin&&mcp&&!S.locked)sync();
+ if(admin&&S.appr.status==='sent')checkApproval(true)}
+
+
+// ---------- contest prizes flow into Spot incentive of the contest's end month (Vaibhav, 11 Dec 2026) ----------
+async function loadPrizes(m){const out={};if(ANNP)await ANNP;
+ for(const a of ANN){const mon=a.contest?String(a.contest.to).slice(0,7):new Date(num(a.at)).toISOString().slice(0,7);if(mon!==m||!a.res)continue;
+  const r=await getRes(a.id);if(!r)continue;const pi=r.cols.findIndex(c=>/prize/i.test(c));if(pi<0)continue;
+  r.rows.forEach(x=>{const v=num(String(x.v[pi]??'').replace(/[^0-9.\-]/g,''));if(v>0&&x.id)out[String(x.id)]=(out[String(x.id)]||0)+v})}
+ return out}
+async function refreshPrizes(){if(S.locked)return;const m=S.month;const p=await loadPrizes(m);if(m!==S.month)return;if(JSON.stringify(p)!==JSON.stringify(S.cprize||{})){S.cprize=p;persist();render()}}
+// ---------- email masking (display only; the real address is used for sending) ----------
+const maskE=e=>{e=String(e||'').trim();const i=e.indexOf('@');if(i<1)return e?'•••':'';const u=e.slice(0,i),d=e.slice(i+1);return u.slice(0,2)+'•••'+(u.length>4?u.slice(-1):'')+'@'+d};
+const maskL=l=>[].concat(l||[]).map(maskE).join(', ');
+// ---------- per-person data views: each RH/CL/BD can read only bdview/<their id> (db rule bdview/{self}) ----------
+let VIEW=null,viewT=null;const VIEWSENT={};
+function queueViews(){if(!admin||PREV||!db)return;clearTimeout(viewT);viewT=setTimeout(publishViews,4000);queuePortal()}
+// ---------- BD portal (Google Apps Script site, no Claude account needed): results are copied to a private Google Sheet ----------
+let portalT=null;
+function queuePortal(){if(!admin||PREV||!S.lists.portalSheet)return;clearTimeout(portalT);portalT=setTimeout(()=>publishPortal(false),15000)}
+const sidOf=u=>{const m=/\/d\/([a-zA-Z0-9_-]{20,})/.exec(String(u||''));return m?m[1]:/^[a-zA-Z0-9_-]{20,}$/.test(String(u||'').trim())?String(u).trim():''};
+function portalRows(){calc();const lab=r=>r.status==='Near-miss'?'Locked':r.status==='Grace unlocked'?'Unlocked':r.status;const R=x=>Math.round(num(x));
+ return all.map(r=>{const b=r.b;const j={st:lab(r),ccA:r.ccA,ccT:r.ccT,ccP:r.ccTvA,gmvA:R(r.gmvA),gmvT:R(r.gmvT),gmvP:r.gmvTvA,verA:r.verA,verT:r.verT,verP:r.verTvA,eligN:num(b.elig_n),ff:r.ff,ffN:num(S.cfg.ffMonth===false?b.cc17_ffany:b.cc17_ff),ffD:num(b.cc17),rate:r.rate,dmpOk:r.dmpOk,base:R(r.base),accel:R(r.accel),c2c:R(r.c2c),gross:R(r.gross),pen:R(r.pen),spot:R(r.spot),cp:R(r.cp),man:R(r.man),fin:R(r.final),
+  camps:r.pc.slice().sort((x,y)=>y.gmv-x.gmv).map(x=>({s:x.slug,t:x.title,src:x.src,h:x.htype,p:x.plan,g:R(x.gmv),e:!!x.elig,w:x.why||'',pay:R(x.pay),cap:!!x.capped}))};
+  return [S.month,String(b.bd_id),b.bd_name,b.cl,b.rh,b.region,b.city,JSON.stringify(j)]})}
+const cellTxt=v=>typeof v==='string'&&/^[=+\-@]/.test(v)?"'"+v:v;
+async function publishPortal(manual){if(!admin||PREV)return;const st=$('#portalStat');
+ if(!mcp){if(manual)say('Google Sheets is not reachable in this view.',true);return}
+ let sid=sidOf(S.lists.portalSheet);
+ if(!sid&&manual){const ok=await ask('Connect the BD portal sheet','<p class="note">Paste the link of the private Google Sheet that feeds the BD portal. Keep it shared with nobody: the portal reads it on your behalf and shows each person only their own rows.</p><input id="psUrl" placeholder="https://docs.google.com/spreadsheets/d/…">','Connect');if(!ok)return;sid=sidOf($('#psUrl')&&$('#psUrl').value);if(!sid)return say('That does not look like a Google Sheets link.',true);S.lists.portalSheet=sid;persistCfg()}
+ if(!sid||!S.bds.length)return;if(S.locked&&!manual)return;
+ const T=(n,a)=>mcp.callTool('Google Sheets',n,a);st.textContent='Publishing to portal…';
+ try{const meta=await T('get_spreadsheet',{spreadsheetId:sid,fields:['sheets.properties.title']});const have=new Set((((meta.payload||{}).sheets)||[]).map(x=>x.properties&&x.properties.title));
+  const tab='M_'+S.month,need=[tab,'Access','Announcements','Meta'].filter(t=>!have.has(t));if(need.length)await T('update_spreadsheet',{spreadsheetId:sid,requests:need.map(t=>({addSheet:{properties:{title:t}}}))});
+  if(need.includes('Access'))await T('update_values',{spreadsheetId:sid,range:'Access!A1:D1',values:[['Email','Role (BD, CL, RH or Admin)','Sees (BD ID, CL name or RH name)','Note']]});
+  await T('batch_clear_values',{spreadsheetId:sid,ranges:[tab+'!A:H','Announcements!A:E']});
+  await T('update_values',{spreadsheetId:sid,range:tab+'!A1',values:[['Month','BD ID','BD Name','CL','RH','Zone','City','Data'],...portalRows().map(r=>r.map(cellTxt))]});
+  await T('update_values',{spreadsheetId:sid,range:'Announcements!A1',values:[['ID','At','Category','Title','Text'],...annSorted().map(a=>[String(a.id),"'"+new Date(num(a.at)).toISOString(),a.cat||'',a.title||'',a.body||''].map(cellTxt))]});
+  await T('update_values',{spreadsheetId:sid,range:'Meta!A1',values:[['Last published',"'"+new Date().toISOString()],['Data synced',S.synced?"'"+new Date(S.synced).toISOString():''],['Locked '+S.month,S.locked?'YES':'NO']]});
+  st.textContent='Portal updated '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});if(manual)say('BD portal updated for '+S.month+'.')}
+ catch(e){st.textContent='';say('Could not update the BD portal sheet: '+((e&&e.message)||e),true)}}
+function sliceFor(r){const inS=b=>r.role==='RH'?b.rh===r.scope:r.role==='CL'?b.cl===r.scope:String(b.bd_id)===String(r.scope);
+ const bds=S.bds.filter(inS),ids=new Set(bds.map(b=>String(b.bd_id))),camps=S.camps.filter(c=>ids.has(String(c.bd_id)));
+ const pick=(o,keys)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>keys.has(String(k))));const cids=new Set(camps.map(c=>String(c.id)));
+ return {bds,camps:camps.map(x=>CAMP_KEYS.map(k=>k==='title'?String(x.title||'').slice(0,90):x[k])),adj:{bd:pick(S.adj.bd,ids),camp:pick(S.adj.camp,cids)},targets:pick(S.targets,ids),cprize:pick(S.cprize,ids),locked:S.locked,verified:S.verified,synced:S.synced,ids:[...ids]}}
+async function publishViews(){if(!admin||PREV||!db||!S.bds.length)return;const m=S.month;
+ const con={};for(const a of ANN){if(!a.res)continue;const r=await getRes(a.id);if(r)con[a.id]=r}
+ for(const [uid,r] of Object.entries(S.roles||{})){if(!['RH','CL','BD'].includes(r.role))continue;
+  try{const sl=sliceFor(r),ids=new Set(sl.ids);delete sl.ids;
+   const myCon=Object.fromEntries(Object.entries(con).map(([id,x])=>[id,{...x,rows:x.rows.filter(y=>ids.has(String(y.id)))}]));
+   const key=JSON.stringify([r,S.cfg,sl,myCon]);if(VIEWSENT[uid+m]===key)continue;
+   let prev={};try{const g=await db.doc('bdview/'+uid).get();if(g.exists)prev=g.data()}catch(e){}
+   const months={...(prev.months||{}),[m]:sl};const keep=Object.keys(months).sort().slice(-3);
+   await db.doc('bdview/'+uid).set(JSON.parse(JSON.stringify({role:r.role,scope:r.scope,label:r.label||r.scope,cfg:S.cfg,months:Object.fromEntries(keep.map(k=>[k,months[k]])),con:myCon,at:Date.now()})));VIEWSENT[uid+m]=key}
+  catch(e){say('Could not update the view for '+(r.label||r.scope)+': '+((e&&e.message)||e),true)}}}
+// ---------- audit diff: every change keeps the BD's final incentive before and after ----------
+const who=()=>(S.me&&(S.me.name||S.me.email))||'Unknown user';
+function finals(){calc();const m={};all.forEach(r=>m[String(r.b.bd_id)]=Math.round(r.final));return m}
+const finalOf=id=>finals()[String(id)]??0;
+function logChg(o,pf,nf){S.changes.push({at:new Date().toISOString(),by:who(),...o,pf,nf,gap:nf-pf});queueReport()}
+function setBd(id,f,v,via){const a=(S.adj.bd[id]??={});const old=a[f]??'';if(String(old)===String(v))return;const pf=finalOf(id);a[f]=v;const nf=finalOf(id);
+ const r=all.find(x=>String(x.b.bd_id)===String(id));logChg({bd:id,name:r?r.b.bd_name:id,field:f,from:old,to:v,via:via||'app'},pf,nf);if(via!=='upload')S.verified=false}
+
+// ---------- workbook ----------
+function sheets(){calc();const src=all;
+ const one=src.map(r=>({'Zone':r.b.region,'RH':r.b.rh,'CL':r.b.cl,'BD ID':r.b.bd_id,'BD Name':r.b.bd_name,'City':r.b.city,'CC Target':r.ccT,'CC Actual':r.ccA,'CC TvA %':r.ccTvA==null?'':+r.ccTvA.toFixed(1),'GMV Target':Math.round(r.gmvT),'GMV Actual':Math.round(r.gmvA),'Revenue Rs':Math.round(r.revA),'GMV TvA %':r.gmvTvA==null?'':+r.gmvTvA.toFixed(1),'DMP Verified TvA %':r.verT>0?+r.verTvA.toFixed(1):'',
+  'Unlock Status':r.status==='Grace unlocked'?'Unlocked (grace)':r.status==='Near-miss'?'Near-Miss':r.status,'Near-Miss Shortfall':r.status==='Near-miss'?[r.ccNeed?r.ccNeed+' CC':'',r.gmvNeed?'Rs '+Math.round(r.gmvNeed)+' GMV':''].filter(Boolean).join(' + '):'','Admin Grace Unlock (YES/NO)':r.a.grace==='YES'?'YES':'NO','Matrix %':r.rate,
+  'Campaign Base Payout':Math.round(r.base),'Accelerate (DMP) Rs':Math.round(r.accel),'C2C Revenue Rs':num(r.a.c2c),'C2C Rs':Math.round(r.c2c),'Gross Incentive Rs':Math.round(r.gross),'Form Fill %':r.ff==null?'':+r.ff.toFixed(1),'Penalty Rs':Math.round(r.pen),'Spot Incentive Rs':num(r.a.spot),'Contest Prize Rs':Math.round(r.cp),'Manual Override (+/- Rs)':num(r.a.manual),'Override Reason':r.a.reason||'','Final Payout Rs':Math.round(r.final)}));
+ const camp=[];src.forEach(r=>r.pc.forEach(x=>{const o=S.adj.camp[x.id]||{};camp.push({'Campaign ID':x.id,'Slug':x.slug,'Campaign':x.title||'','BD ID':r.b.bd_id,'BD Name':r.b.bd_name,'Source':x.src,'Hospital Type':x.htype,'Pricing Plan':x.plan,'GMV':Math.round(x.gmv),'Lifetime Raised':Math.round(x.gmv_cum),'Eligible (YES/NO)':x.elig?'YES':'NO','Ineligibility Reason':x.why,'Capped Incentive Rs':r.paid&&r.dmpOk?Math.round(x.pay):0,'Admin Override Eligible (YES/NO)':o.elig||'','Admin Override Payout Rs':o.pay??''})}));
+ return {one,camp}}
+function workbook(){const {one,camp}=sheets();const wb=XLSX.utils.book_new();const c=S.cfg;
+ const tot=one.reduce((s,r)=>s+r['Final Payout Rs'],0),gm=one.reduce((s,r)=>s+r['GMV Actual'],0);
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ImpactGuru · CF BD incentive one-pager',S.month],['Data','Live CareSense, synced '+(S.synced?new Date(S.synced).toISOString():'-')],['Total revenue (GMV) Rs',gm],['Gross incentive Rs',one.reduce((s,r)=>s+r['Gross Incentive Rs'],0)],['Form fill penalty Rs',one.reduce((s,r)=>s+r['Penalty Rs'],0)],['Net incentive Rs',tot],['Incentive % of GMV',gm?+(tot/gm*100).toFixed(2):''],['Status',S.verified?'Admin verified':'Draft']]),'Summary');
+ const w1=XLSX.utils.json_to_sheet(one);w1['!cols']=Object.keys(one[0]||{}).map(k=>({wch:Math.max(10,k.length+2)}));XLSX.utils.book_append_sheet(wb,w1,'BD_Summary_OnePager');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(camp),'Campaign_Breakdown');
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Rule','Value'],['Unlock gate (CC and GMV TvA)',c.unlock+'%'],['Near-miss band',c.bandLow+'% to '+c.unlock+'%'],['DMP verified gate (DIY part)',c.dmpGate+'%'],['Form fill penalty',c.ffPen+'% of gross below '+c.ffGate+'%'],['Per-case cap per month','Rs '+c.cap],['Plan 8% booster',boostOn()?c.boost+'%':'0% (booster ended after '+c.boostTo+')'],['Accelerate per eligible lead','Rs '+c.accel],['C2C share',c.c2c+'%'],['Activation','Rs '+c.act+' lifetime raised'],['Edit only these columns, then upload back: Admin Grace Unlock, Spot Incentive, Manual Override, Override Reason, C2C Revenue, Form Fill % (BD sheet) and the two Admin Override columns (campaign sheet).','']]),'Rules');
+ return wb}
+function payoutBook(){calc();const rowsP=all.filter(r=>r.final>0).map(r=>({'BD ID':r.b.bd_id,'BD Name':r.b.bd_name,'City':r.b.city,'CL':r.b.cl,'RH':r.b.rh,'Gross Incentive Rs':Math.round(r.gross),'Penalty Rs':Math.round(r.pen),'Spot Rs':num(r.a.spot),'Contest Prize Rs':Math.round(r.cp),'Adjustment Rs':num(r.a.manual),'Final Payout Rs':Math.round(r.final)}));
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rowsP),'Payout_'+S.month);return {wb,rowsP}}
+async function save(name,data){if(!dl){say('Downloads are not available in this view.',true);return}try{await dl.save({filename:name,data})}catch(e){if(e&&e.code!=='declined')say('Download failed: '+(e.message||e.code),true)}}
+$('#bExx').onclick=()=>{if(!window.XLSX)return say('The spreadsheet library did not load. Reload the page.',true);save('ImpactGuru_CF_BD_Incentive_'+S.month+'.xlsx',new Uint8Array(XLSX.write(workbook(),{type:'array',bookType:'xlsx'})))};
+$('#bPortal').onclick=()=>publishPortal(true);
+$('#bExc').onclick=()=>{const {one}=sheets();save('ImpactGuru_CF_BD_Incentive_'+S.month+'.csv',XLSX.utils.sheet_to_csv(XLSX.utils.json_to_sheet(one)))};
+
+// ---------- uploads ----------
+const keyOf=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+const pick=(o,names)=>{for(const k of Object.keys(o))if(names.includes(keyOf(k)))return o[k]};
+function applyTargets(list){let n=0,miss=[];const f0=finals(),old={};
+ list.forEach(o=>{const id=pick(o,['bdid','id']),name=String(pick(o,['bdname','name'])||'').trim().toLowerCase();
+  const b=S.bds.find(x=>(id!=null&&id!==''&&String(x.bd_id)===String(id).trim())||(name&&x.bd_name.toLowerCase()===name));if(!b){if(id||name)miss.push(id||name);return}
+  const cc=pick(o,['obcctarget','cctarget']),g=pick(o,['overallgmvtarget','overallgmvtargetobib','gmvtarget']),v=pick(o,['dmpverifiedtarget','verifiedtarget']);
+  const t=(S.targets[b.bd_id]??={});if(!(b.bd_id in old))old[b.bd_id]={...t};if(cc!=null&&cc!=='')t.cc=num(cc);if(g!=null&&g!=='')t.gmv=num(g);if(v!=null&&v!=='')t.ver=num(v);n++});
+ const f1=finals(),tt=o=>['cc','gmv','ver'].filter(k=>o[k]!=null).map(k=>k.toUpperCase()+' '+o[k]).join(', ')||'system';
+ Object.entries(old).forEach(([id,o])=>{const t=S.targets[id]||{};if(tt(o)===tt(t))return;const b=S.bds.find(x=>String(x.bd_id)===String(id));logChg({bd:id,name:b?b.bd_name:id,field:'targets',from:tt(o),to:tt(t),via:'upload'},f0[String(id)]??0,f1[String(id)]??0)});persist();render();say('Targets applied for '+n+' BD(s).'+(miss.length?' Not matched: '+miss.slice(0,8).join(', '):''),!!miss.length)}
+$('#tFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||S.locked)return;try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});applyTargets(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''}))}catch(err){say('Could not read the targets file: '+err.message,true)}};
+$('#bSheet').onclick=async()=>{if(S.locked)return;
+ const ok=await ask('Import targets from a Google Sheet','<p class="note">Paste the sheet link. The first tab is read; row 1 must hold headers such as BD ID or BD Name, OB_CC_Target, Overall_GMV_Target, DMP_Verified_Target.</p><input id="gsUrl" placeholder="https://docs.google.com/spreadsheets/d/…">','Import');
+ if(!ok)return;const url=$('#gsUrl')?$('#gsUrl').value:'';const m=/\/d\/([a-zA-Z0-9_-]{20,})/.exec(url||'');if(!m)return say('That does not look like a Google Sheets link.',true);
+ if(!mcp)return say('Google Sheets is not reachable in this view.',true);
+ try{const r=await mcp.callTool('Google Sheets','get_values',{spreadsheetId:m[1],range:'A1:Z2000'});const v=(r.payload&&r.payload.values)||[];if(v.length<2)return say('The sheet has no data rows.',true);
+  const h=v[0];applyTargets(v.slice(1).map(row=>Object.fromEntries(h.map((k,i)=>[k,row[i]??'']))))}
+ catch(e){say(e&&e.code==='server_not_connected'?'Add the Google Sheets connector in claude.ai Settings → Connectors.':'Could not read the sheet: '+((e&&e.message)||e),true)}};
+$('#cFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(S.locked)return say('This cycle is locked after payout.',true);
+ try{const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const sh=wb.Sheets['BD_Summary_OnePager'];const one=sh?XLSX.utils.sheet_to_json(sh,{defval:''}):[];
+  if(!one.length||!('BD ID' in one[0]))return say('This file does not look like the exported one-pager: the BD_Summary_OnePager sheet or its BD ID column is missing.',true);
+  const before=S.changes.length,map={'Admin Grace Unlock (YES/NO)':'grace','Spot Incentive Rs':'spot','Manual Override (+/- Rs)':'manual','Override Reason':'reason','C2C Revenue Rs':'c2c'};const bad=[];calc();
+  one.forEach(o=>{const id=String(o['BD ID']);const r=all.find(x=>String(x.b.bd_id)===id);if(!r){bad.push(id);return}
+   for(const [col,f] of Object.entries(map)){if(!(col in o))continue;let v=o[col];if(f==='grace')v=String(v).trim().toUpperCase()==='YES'?'YES':'';else if(f!=='reason')v=v===''||num(v)===0?'':num(v);else v=String(v);setBd(id,f,v,'upload')}
+   if('Form Fill %' in o){const sys=r.ff==null?'':+r.ff.toFixed(1),v=o['Form Fill %'];if(v!==''&&num(v)!==sys)setBd(id,'ff',num(v),'upload')}});
+  const cs=wb.Sheets['Campaign_Breakdown'];if(cs)XLSX.utils.sheet_to_json(cs,{defval:''}).forEach(o=>{const cid=String(o['Campaign ID']||'');if(!cid)return;const a=(S.adj.camp[cid]??={});
+   const el=String(o['Admin Override Eligible (YES/NO)']||'').trim().toUpperCase(),py=o['Admin Override Payout Rs'];const ne=el==='YES'||el==='NO'?el:'',np=py===''?'':num(py);
+   if((a.elig||'')!==ne||String(a.pay??'')!==String(np)){const pf=finalOf(o['BD ID']),from=(a.elig||'auto')+' / '+(a.pay??'');a.elig=ne;a.pay=np;logChg({bd:String(o['BD ID']),name:o['BD Name'],field:'campaign '+(o['Slug']||cid),from,to:(ne||'auto')+' / '+np,via:'upload'},pf,finalOf(o['BD ID']))}});
+  calc();const miss=all.filter(r=>(r.a.grace==='YES'||num(r.a.manual)||num(r.a.spot)||r.pc.some(x=>x.ovr))&&!String(r.a.reason||'').trim()).map(r=>r.b.bd_name);
+  S.verified=!miss.length;S.verifiedAt=S.verified?new Date().toISOString():null;persist();render();
+  say((S.changes.length-before)+' change(s) applied'+(bad.length?'; unknown BD IDs: '+bad.slice(0,6).join(', '):'')+'. '+(S.verified?'Marked Admin verified: ready for approval.':'Still Draft: add a reason for '+miss.slice(0,5).join(', ')+'.'),!S.verified);openAudit()}
+ catch(err){say('Could not read the corrected file: '+err.message,true)}};
+
+// ---------- drawers ----------
+const openD=id=>$(id).classList.add('on');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.drawer').classList.remove('on'));
+document.querySelectorAll('.drawer').forEach(d=>d.onclick=e=>{if(e.target===d)d.classList.remove('on')});
+function sysFinal(r){const sb=S.adj.bd[r.b.bd_id],sc={};r.pc.forEach(x=>{if(S.adj.camp[x.id]){sc[x.id]=S.adj.camp[x.id];delete S.adj.camp[x.id]}});delete S.adj.bd[r.b.bd_id];
+ const x=calc().concat(all).find(y=>String(y.b.bd_id)===String(r.b.bd_id));if(sb)S.adj.bd[r.b.bd_id]=sb;Object.assign(S.adj.camp,sc);calc();return x?x.final:0}
+function openAudit(){calc();const touched=all.filter(r=>r.a.grace==='YES'||num(r.a.manual)||num(r.a.spot)||num(r.a.c2c)||r.pc.some(x=>x.ovr)||(r.a.ff!=null&&r.a.ff!=='')).map(r=>({r,s:sysFinal(r)}));calc();
+ $('#auditBody').innerHTML=`<p class="note">${S.verified?'Admin verified '+esc(new Date(S.verifiedAt).toLocaleString('en-IN'))+'.':'Draft. Upload the corrected file with a reason on every change to mark it Admin verified.'}</p>
+ <h3 style="margin:12px 0 6px">System calculated vs admin corrected</h3><div class="scroll"><table><thead><tr><th>BD</th><th class="n">System ₹</th><th class="n">Corrected ₹</th><th class="n">Difference</th><th>Reason</th></tr></thead><tbody>${touched.map(({r,s})=>`<tr><td>${esc(r.b.bd_name)}</td><td class="n">${inr(s)}</td><td class="n"><b>${inr(r.final)}</b></td><td class="n">${inr(r.final-s)}</td><td>${esc(r.a.reason||'')||'<span style="color:var(--red)">missing</span>'}</td></tr>`).join('')||'<tr><td colspan="5" class="note">No corrections yet.</td></tr>'}</tbody></table></div>
+ <h3 style="margin:16px 0 6px">Change log</h3><div class="row2" style="margin:0 0 8px"><button id="repNow">Email change report now</button><button id="repDl">Download change report (XLSX)</button><span class="note">Auto report to ${esc(maskL(S.lists.report))}${S.lists.reportOn===false?' is off (turn it on in Rules &amp; recipients)':''}.</span></div><div class="scroll"><table><thead><tr><th>When</th><th>Changed by</th><th>BD</th><th>Field</th><th>From</th><th>To</th><th class="n">Prev incentive ₹</th><th class="n">New incentive ₹</th><th class="n">Gap ₹</th><th>Via</th><th>Emailed</th></tr></thead><tbody>${S.changes.slice().reverse().map(x=>`<tr><td class="note">${esc(new Date(x.at).toLocaleString('en-IN'))}</td><td>${esc(x.by||'')}</td><td>${esc(x.name)}</td><td>${esc(fl(x.field))}</td><td>${esc(x.from)}</td><td>${esc(x.to)}</td><td class="n">${x.gap==null?'':inr(x.pf)}</td><td class="n">${x.gap==null?'':inr(x.nf)}</td><td class="n">${x.gap==null?'':`<b style="color:${x.gap>0?'var(--acc2)':x.gap<0?'var(--red)':'var(--mute)'}">${x.gap>0?'▲ +':x.gap<0?'▼ −':''}${inr(Math.abs(x.gap))}</b>`}</td><td>${esc(x.via)}</td><td class="note">${x.rep?'Yes':x.gap==null?'':'Pending'}</td></tr>`).join('')||'<tr><td colspan="11" class="note">No changes yet.</td></tr>'}</tbody></table></div>`;openD('#dAudit');
+ $('#repNow').onclick=()=>sendReport(true);$('#repDl').onclick=()=>{if(!window.XLSX)return;const all1=S.changes.filter(x=>x.gap!=null);if(!all1.length)return say('No changes with incentive values yet.');save('ImpactGuru_CF_Incentive_Changes_'+S.month+'.xlsx',new Uint8Array(XLSX.write(chgBook(all1),{type:'array',bookType:'xlsx'})))}}
+// ---------- auto change report (Gmail) ----------
+let repT=null,repBusy=false;
+const rs=v=>'Rs '+Math.round(Math.abs(v)).toLocaleString('en-IN');
+const FL={grace:'Grace unlock',manual:'Manual override Rs',spot:'Spot incentive Rs',reason:'Override reason',c2c:'C2C revenue Rs',ff:'Form fill %'},fl=f=>FL[f]||f;
+function queueReport(){if(!admin||PREV||!mcp||S.lists.reportOn===false||S.locked)return;clearTimeout(repT);repT=setTimeout(()=>sendReport(false),45000)}
+function chgBook(L){const up=L.filter(x=>x.gap>0),dn=L.filter(x=>x.gap<0),su=up.reduce((s,x)=>s+x.gap,0),sd=dn.reduce((s,x)=>s-x.gap,0);calc();const net=all.reduce((s,r)=>s+Math.round(r.final),0);
+ const wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['ImpactGuru · CF BD incentive change report',S.month],['Report time',new Date().toLocaleString('en-IN')],['Changes in this report',L.length],['Changes that increased incentive',up.length],['Total increase Rs',Math.round(su)],['Changes that decreased incentive',dn.length],['Total decrease Rs',Math.round(sd)],['Changes with no effect on the amount',L.length-up.length-dn.length],['Net change Rs',Math.round(su-sd)],['Net incentive for the month now Rs',net],['Changed by',[...new Set(L.map(x=>x.by||''))].filter(Boolean).join(', ')]]),'Summary');
+ const rows=L.map(x=>({'When':new Date(x.at).toLocaleString('en-IN'),'Changed by':x.by||'','BD ID':x.bd,'BD Name':x.name||'','Field changed':fl(x.field),'Previous value':String(x.from??''),'New value':String(x.to??''),'Previous incentive Rs':x.pf,'Current incentive Rs':x.nf,'Gap Rs':x.gap,'Direction':x.gap>0?'Increase':x.gap<0?'Decrease':'No effect','Via':x.via==='upload'?'File upload':'In app'}));
+ const w=XLSX.utils.json_to_sheet(rows);w['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.max(12,k.length+2)}));XLSX.utils.book_append_sheet(wb,w,'Changes');return {wb,up,dn,su,sd,net}}
+async function sendReport(manual){if(repBusy)return;clearTimeout(repT);
+ if(!admin||PREV){if(manual)say('Reports are not sent while previewing.',true);return}
+ if(!mcp||!window.XLSX){if(manual)say('Gmail is not reachable in this view.',true);return}
+ const to=S.lists.report||[];if(!to.length){if(manual)say('Add report recipients in Rules & recipients.',true);return}
+ const L=S.changes.filter(x=>x.gap!=null&&!x.rep);if(!L.length){if(manual)say('No new changes to report.');return}
+ repBusy=true;const {wb,up,dn,su,sd,net}=chgBook(L),sign=v=>v>0?'+':v<0?'-':'';
+ const top=L.slice().sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap)).slice(0,10).map(x=>`- ${x.name||x.bd}: ${fl(x.field)} ${x.from===''?'(blank)':x.from} -> ${x.to===''?'(blank)':x.to} | ${rs(x.pf)} -> ${rs(x.nf)} (${sign(x.gap)}${rs(x.gap)}) | by ${x.by||'-'}`).join('\n');
+ const body=`CF BD incentive change report · ${S.month}\n\nChanges: ${L.length}\nIncreased: ${up.length} change(s), +${rs(su)}\nDecreased: ${dn.length} change(s), -${rs(sd)}\nNet change: ${sign(su-sd)}${rs(su-sd)}\nNet incentive for the month now: ${rs(net)}\nChanged by: ${[...new Set(L.map(x=>x.by||''))].filter(Boolean).join(', ')}\n\nLargest changes:\n${top}\n\nThe attached sheet lists every change with the previous value, new value, previous incentive, current incentive and the gap.\n\nSent automatically by the BD Incentive & Payout Command Center.`;
+ try{await mcp.callTool('Gmail','send_message',{to,subject:`CF incentive changes · ${S.month} · ${L.length} change(s), net ${sign(su-sd)}${rs(su-sd)}`,body,attachments:[{content:XLSX.write(wb,{type:'base64',bookType:'xlsx'}),filename:'ImpactGuru_CF_Incentive_Changes_'+S.month+'_'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}]});
+  const t=new Date().toISOString();L.forEach(x=>x.rep=t);persist();renderChg();say('Change report emailed to '+maskL(to)+'.')}
+ catch(e){say('The change report email could not be sent: '+(e&&e.code==='server_not_connected'?'add the Gmail connector in claude.ai Settings → Connectors.':e&&e.code==='approval_required'?'allow Gmail for this page, then use "Email change report now" in Audit.':((e&&e.message)||String(e))),true)}
+ finally{repBusy=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&repT)sendReport(false)});
+$('#bAudit').onclick=openAudit;
+function openRules(){const c=S.cfg,L=S.lists;const f=(k,l,st)=>`<label>${l}<input type="number" step="${st||1}" data-cfg="${k}" value="${esc(c[k])}"></label>`;
+ $('#rulesBody').innerHTML=`<h3 style="margin:6px 0">Email recipients (Super Admin only)</h3><div class="grid"><label style="grid-column:1/-1">Approval list<input data-list="approval" data-full="${esc(L.approval.join(', '))}" value="${esc(maskL(L.approval))}"></label><label>Approver whose reply counts<input data-list="approver" data-full="${esc(L.approver)}" value="${esc(maskE(L.approver))}"></label><label style="grid-column:1/-1">Payout team<input data-list="payout" data-full="${esc(L.payout.join(', '))}" value="${esc(maskL(L.payout))}"></label><p class="note" style="grid-column:1/-1;margin:0">Super Admins are the page's owner and Editors (add them with Share → Editor). Only they can read the full data; everyone else reads only their own slice.</p><label style="grid-column:1/-1">Change report recipients (auto email with Excel after every change)<input data-list="report" data-full="${esc((L.report||[]).join(', '))}" value="${esc(maskL(L.report))}"></label><label>Auto change report<select id="repOn"><option value="1" ${L.reportOn!==false?'selected':''}>On</option><option value="" ${L.reportOn===false?'selected':''}>Off</option></select></label></div>
+ <h3 style="margin:14px 0 6px">Rules</h3><div class="grid">${f('unlock','Unlock gate %')}${f('bandLow','Near-miss band from %')}${f('gapCC','Near-miss gap: CC')}${f('gapGMV','Near-miss gap: GMV ₹')}${f('dmpGate','DMP verified gate %')}${f('ffGate','Form fill threshold %')}${f('ffPen','Form fill penalty %')}${f('cap','Per-case cap ₹')}${f('boost','Plan 8% booster %',0.05)}<label>Booster applies up to (month)<input type="month" data-cfg="boostTo" value="${esc(c.boostTo||'')}"></label>${f('accel','Accelerate per eligible lead ₹')}${f('c2c','C2C share %',0.5)}${f('act','Activation: lifetime raised ₹')}${f('revenue','Company revenue for the month ₹ (1% cap check)')}
+ <label>Team in scope<select data-cfg="scope"><option value="Floater" ${c.scope!=='All'?'selected':''}>Floater &amp; Focus BDs</option><option value="All" ${c.scope==='All'?'selected':''}>All incl. CPN &amp; DMP</option></select></label><label>Inactive BDs<select data-cfg="inactive"><option value="">Exclude</option><option value="1" ${c.inactive?'selected':''}>Include</option></select></label><label>Form fill counts<select data-cfg="ffMonth"><option value="1" ${c.ffMonth!==false?'selected':''}>Only if filled within the month</option><option value="" ${c.ffMonth===false?'selected':''}>Filled any time (as MB dashboard today)</option></select></label></div>
+ <h3 style="margin:14px 0 6px">Rate matrix (rows GMV TvA, columns CC TvA)</h3><div class="scroll"><table class="mx"><thead><tr><th></th>${BANDS.map(b=>`<th>${b}</th>`).join('')}</tr></thead><tbody>${RATES.map((r,i)=>`<tr><th>${BANDS[i]}</th>${r.map(v=>`<td>${v.toFixed(2)}%</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">The 75–80% row and column apply only with a grace unlock.</p><button id="rReset">Reset rules to policy defaults</button>`;
+ $('#rulesBody').querySelectorAll('[data-cfg]').forEach(i=>i.onchange=()=>{const k=i.dataset.cfg;S.cfg[k]=k==='scope'||k==='boostTo'?i.value:(k==='inactive'||k==='ffMonth')?!!i.value:num(i.value);persistCfg();render()});
+ $('#rulesBody').querySelectorAll('[data-list]').forEach(i=>{i.onfocus=()=>{if(i.dataset.full!=null&&i.value!==i.dataset.full){i.dataset.m=i.value;i.value=i.dataset.full}};i.onblur=()=>{if(i.dataset.m!=null&&i.value===i.dataset.full){i.value=i.dataset.m}delete i.dataset.m}});
+ $('#rulesBody').querySelectorAll('[data-list]').forEach(i=>i.onchange=()=>{const k=i.dataset.list,v=k==='approver'?i.value.trim():i.value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);if([].concat(v).some(x=>!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)))return say('Check the email addresses.',true);S.lists[k]=v;i.dataset.full=[].concat(v).join(', ');delete i.dataset.m;persistCfg();say('Recipients saved.')});
+ $('#repOn').onchange=e=>{S.lists.reportOn=!!e.target.value;persistCfg();renderChg();say('Auto change report '+(S.lists.reportOn?'on':'off')+'.')};
+ $('#rReset').onclick=()=>{const rev=S.cfg.revenue;S.cfg={...CFG0,revenue:rev};persistCfg();render();openRules()};openD('#dRules')}
+$('#bRules').onclick=openRules;
+
+// ---------- access requests: a person with no role can ask; only they can write req/<their id> ----------
+let MYID=null;
+document.addEventListener('click',async e=>{const b=e.target.closest('#reqAcc');if(!b)return;const st=$('#reqStat');
+ if(!db||!MYID){st.textContent='Could not identify you in this view. Open the page in claude.ai while signed in.';return}
+ b.disabled=true;try{await db.doc('req/'+MYID).set({at:Date.now()});st.textContent='Request sent. Once the Super Admin gives you access, reload this page.'}catch(err){b.disabled=false;st.textContent='The request could not be saved. Your access to this page may be view-only: ask the Super Admin to share it with you at the level that lets you interact, then press Request access again.'}});
+// invites by email: a person you invite by email gets their role the first time they open the page and an admin opens it afterwards
+async function matchInvites(){if(!admin||!db||!user)return 0;const inv=S.lists.invites||{};if(!Object.keys(inv).length)return 0;let n=0;
+ try{const q=await db.collection('req').get();const ids=q.docs.map(d=>d.id).filter(id=>!S.roles[id]);if(!ids.length)return 0;const ps=await user.profiles(ids);
+  for(const id of ids){const e=String((ps[id]&&ps[id].email)||'').trim().toLowerCase();if(e&&inv[e]){S.roles[id]=inv[e];delete inv[e];n++;try{await db.doc('req/'+id).delete()}catch(x){}}}
+  if(n){S.lists.invites=inv;persistCfg()}}catch(e){}return n}
+// ---------- people & access ----------
+async function openPeople(){const ids=Object.keys(S.roles);const ps=user&&ids.length?await user.profiles(ids):{};
+ const rhs=[...new Set(S.bds.map(b=>b.rh))].sort(),cls=[...new Set(S.bds.map(b=>b.cl))].sort();
+ $('#peopleBody').innerHTML=`<p class="note">Share the page from claude.ai's Share menu with the people who need it; that is what controls who can open it at all. Here you choose what each person sees once they open it: an RH sees their CLs and BDs, a CL their BDs, a BD only their own row, a Super Admin everything. Anyone you have not added sees nothing. Editors of the page are Super Admins. This screen does not send invitations: share the page link yourself after adding someone in Share.</p>
+ <h3 style="margin:4px 0 6px">Invite by email</h3><p class="note" style="margin:0 0 6px">Works for anyone you have shared the page with, even if the search below cannot find them. Their access starts the first time they open the page, as soon as you (or another Super Admin) open it after them.</p>
+ <div class="grid"><label>Email<input id="iEmail" type="email" placeholder="name@company.com"></label><label>Role<select id="iRole"><option>RH</option><option>CL</option><option selected>BD</option></select></label><label>Sees<select id="iSees"></select></label><label>&nbsp;<button class="pri" id="iAdd">Invite</button></label></div>
+ <div id="iList"></div>
+ <h3 style="margin:14px 0 6px">Find a colleague</h3><div class="grid"><label style="grid-column:1/-1">Name or email<input id="pSearch" placeholder="Type a name or email"></label></div><p class="note" id="pStat" style="margin:4px 0 0">Type at least 2 letters of a colleague's name or email.</p><div id="pHits"></div>
+ <h3 style="margin:14px 0 6px">Access requests</h3><p class="note" style="margin:0 0 6px">People who opened the page and pressed Request access. Use this when someone does not appear in the search.</p><div id="pReq" class="note">Loading…</div>
+ <h3 style="margin:14px 0 6px">People with access</h3><div class="scroll"><table><thead><tr><th>Person</th><th>Role</th><th>Sees</th><th></th></tr></thead><tbody id="pRows">${ids.map(id=>{const r=S.roles[id];return `<tr><td data-name="${esc(id)}"></td><td>${esc(r.role)}</td><td>${esc(r.label||r.scope)}</td><td><button data-rm="${esc(id)}">Remove</button></td></tr>`}).join('')||'<tr><td colspan="4" class="note">Nobody added yet.</td></tr>'}</tbody></table></div>`;
+ $('#pRows').querySelectorAll('[data-name]').forEach(td=>{const p=ps[td.dataset.name];td.textContent=(p&&p.name)||'Someone';if(p&&p.email){const s=document.createElement('div');s.className='note';s.textContent=maskE(p.email);td.append(s)}});
+ $('#pRows').onclick=e=>{const b=e.target.closest('[data-rm]');if(!b)return;const rid=b.dataset.rm;delete S.roles[rid];persistCfg();try{db.doc('bdview/'+rid).delete()}catch(e){}openPeople()};
+ const hits=$('#pHits');const run=async()=>{const q=$('#pSearch').value.trim();if(!user){$('#pStat').textContent='The people directory is not available in this view.';return}if(q.length<2){hits.innerHTML='';$('#pStat').textContent='Type at least 2 letters of a colleague\'s name or email.';return}$('#pStat').textContent='Searching…';const h=await user.search(q);if(q!==$('#pSearch').value.trim())return;hits.innerHTML='';$('#pStat').textContent=h.length?h.length+' match(es). Pick a role and what they see, then Add.':'No one found for "'+q+'". Check the spelling or try their email. If nobody ever appears, your organisation may hide the colleague directory from apps, so tell Claude.';h.forEach(p=>hits.append(pRow(p)))};
+ const pRow=(p,onAdd)=>{const row=document.createElement('div');row.className='step';
+  row.innerHTML=`<div class="row2"><b data-n></b><span class="note" data-e></span></div><div class="grid"><label>Role<select data-r><option>RH</option><option>CL</option><option>BD</option></select></label><label>Sees<select data-s></select></label><label>&nbsp;<button class="pri" data-add>Add</button></label></div>`;
+  row.querySelector('[data-n]').textContent=p.name;row.querySelector('[data-e]').textContent=maskE(p.email);
+  const rs=row.querySelector('[data-r]'),ss=row.querySelector('[data-s]');const fill=()=>{const v=rs.value;ss.innerHTML=(v==='Super Admin'?[['ALL','All BDs, all zones']]:v==='RH'?rhs.map(x=>[x,x]):v==='CL'?cls.map(x=>[x,x]):S.bds.map(b=>[b.bd_id,b.bd_name+' ('+b.bd_id+')'])).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')};rs.onchange=fill;fill();
+  row.querySelector('[data-add]').onclick=async()=>{S.roles[p.id]={role:rs.value,scope:ss.value,label:ss.options[ss.selectedIndex]?.text||ss.value};persistCfg();if(onAdd)await onAdd();say('Access saved.');openPeople()};return row};
+ (async()=>{const box=$('#pReq');try{const q=await db.collection('req').get();const rq=q.docs.map(d=>d.id).filter(id=>!S.roles[id]);if(!rq.length){box.textContent='No pending requests.';return}
+  const pp=user?await user.profiles(rq):{};box.textContent='';box.classList.remove('note');rq.forEach(id=>{const pr=pp[id]||{};const r=pRow({id,name:pr.name||'Someone (name not shared)',email:pr.email||''},()=>db.doc('req/'+id).delete().catch(()=>{}));
+   const x=document.createElement('button');x.textContent='Dismiss';x.onclick=async()=>{await db.doc('req/'+id).delete().catch(()=>{});openPeople()};r.querySelector('[data-add]').parentNode.append(x);box.append(r)})}catch(e){box.textContent='Could not load requests: '+((e&&e.message)||e)}})();
+ const iR=$('#iRole'),iS=$('#iSees');const iFill=()=>{const v=iR.value;iS.innerHTML=(v==='RH'?rhs.map(x=>[x,x]):v==='CL'?cls.map(x=>[x,x]):S.bds.map(b=>[b.bd_id,b.bd_name+' ('+b.bd_id+')'])).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')};iR.onchange=iFill;iFill();
+ const inv=S.lists.invites||{};const iL=$('#iList');Object.entries(inv).forEach(([e,r])=>{const d=document.createElement('div');d.className='row2 note';d.style.margin='4px 0';const t=document.createElement('span');t.style.flex='1';t.textContent=maskE(e)+' · '+r.role+' · '+(r.label||r.scope)+' · waiting for them to open the page';const x=document.createElement('button');x.textContent='Cancel';x.onclick=()=>{delete inv[e];S.lists.invites=inv;persistCfg();openPeople()};d.append(t,x);iL.append(d)});
+ $('#iAdd').onclick=async()=>{const e=$('#iEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))return say('Type a full email address.',true);if(!iS.value)return say('Pick what they see.',true);
+  S.lists.invites={...(S.lists.invites||{}),[e]:{role:iR.value,scope:iS.value,label:iS.options[iS.selectedIndex]?.text||iS.value}};persistCfg();const n=await matchInvites();say(n?'Access given: they have already opened the page.':'Invite saved. Share the page with them, ask them to open it once, then open it yourself and their access starts.');openPeople()};
+ $('#pSearch').oninput=run;openD('#dPeople')}
+$('#bPeople').onclick=openPeople;
+
+// ---------- approval & payout (Gmail) ----------
+function summaryText(){calc();const p=all.filter(r=>r.final>0).sort((a,b)=>b.final-a.final);const gm=all.reduce((s,r)=>s+r.gmvA,0),rv0=all.reduce((s,r)=>s+r.revA,0),rv=S.revSplit?Object.values(S.revSplit).reduce((a,b)=>a+b,0):rv0,gross=all.reduce((s,r)=>s+r.gross,0),pen=all.reduce((s,r)=>s+r.pen,0),net=all.reduce((s,r)=>s+r.final,0);
+ const m=new Date(S.month+'-01T00:00').toLocaleString('en-IN',{month:'long',year:'numeric'});const rs=v=>inr(v).replace('₹','Rs ');
+ return {m,net,p,text:`Total revenue (BD GTM, tip + CP + FRC): ${rs(rv)}\nRevenue credited to incentive-roster BDs: ${rs(rv0)}\nGMV: ${rs(gm)}\nGross incentive (pre-penalty): ${rs(gross)}\nForm-fill penalty deducted: ${rs(pen)}\nNet incentive earned by BDs: ${rs(net)} across ${p.length} BD(s)\nIncentive as % of revenue: ${rv?(net/rv*100).toFixed(2):'0'}% (${gm?(net/gm*100).toFixed(2):'0'}% of GMV)\nGrace unlocks: ${all.filter(r=>r.status==='Grace unlocked').length}; manual adjustments: ${all.filter(r=>num(r.a.manual)).length}\n\n`+p.map(r=>`${r.b.bd_name} (${r.b.bd_id}, ${r.b.city}): ${rs(r.final)}`).join('\n')}}
+function openAppr(){const a=S.appr,L=S.lists,s=summaryText();
+ const st=(n,done,body)=>`<div class="step"><h3>${done?'✓ ':''}${n}</h3>${body}</div>`;
+ $('#apprBody').innerHTML=`<p class="note">Each email is sent from your own Gmail only after you confirm it here. Nothing is sent automatically.</p>
+ ${st('1. Admin verification',S.verified,`<p class="note">${S.verified?'Verified '+esc(new Date(S.verifiedAt).toLocaleString('en-IN')):'Export the one-pager, make corrections with the National Sales Head, and upload it back. You can still send while in Draft.'}</p>`)}
+ ${st('2. Send for approval',a.status!=='none',`<p class="note">To: ${esc(maskL(L.approval))}. Attachment: the one-pager workbook. Net payout ${esc(inr(s.net))}.</p>${a.sentAt?`<p class="note">Sent ${esc(new Date(a.sentAt).toLocaleString('en-IN'))}.</p>`:''}<div class="row2"><button class="pri" id="aSend" ${S.locked?'disabled':''}>${a.status==='none'?'Send for approval…':'Send again…'}</button><button id="aDraft">Create Gmail draft instead</button></div>`)}
+ ${st('3. Check approval',a.status==='approved',`<p class="note">Looks in the approval thread for a reply from ${esc(maskE(L.approver))} that says approved (or rejected).</p><p>${a.status==='approved'?'<span class="badge b-ok">Approved by '+esc(a.by||L.approver)+' · '+esc(new Date(a.at).toLocaleString('en-IN'))+'</span>':a.status==='rejected'?'<span class="badge b-bad">Rejected · '+esc(a.note||'')+'</span>':a.status==='sent'?'<span class="badge b-warn">Waiting for a reply</span>':''}</p><button id="aCheck" ${a.threadId?'':'disabled'}>Check inbox now</button>`)}
+ ${st('4. Send to payout team & lock',S.locked,`<p class="note">To: ${esc(maskL(L.payout))}. Attachment: payout sheet (BD ID, name, final payout) for ${s.p.length} BD(s), total ${esc(inr(s.net))}. Sending locks this month.</p>${a.paidAt?`<p class="note">Sent ${esc(new Date(a.paidAt).toLocaleString('en-IN'))}.</p>`:''}<div class="row2"><button class="pri" id="aPay" ${a.status==='approved'&&!S.locked?'':'disabled'}>Send to payout team…</button>${S.locked?'<button id="aUnlock" class="danger">Unlock cycle</button>':''}</div>`)}
+ <div id="aMsg"></div>`;
+ const out=(t,err)=>{$('#aMsg').innerHTML=`<div class="msg${err?' err':''}">${esc(t)}</div>`};
+ const errText=e=>e&&e.code==='server_not_connected'?'Add the Gmail connector in claude.ai Settings → Connectors.':e&&e.code==='approval_required'?'Allow Gmail for this page, then try again.':((e&&e.message)||String(e));
+ const att=(wb,name)=>[{content:XLSX.write(wb,{type:'base64',bookType:'xlsx'}),filename:name,mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}];
+ const apprMail=()=>({to:L.approval,subject:`[Approval needed] CF BD incentive payout · ${s.m}`,body:`Hello,\n\nPlease review the crowdfunding BD incentive payout for ${s.m}. Reply to this email with "Approved" or "Rejected" (with any changes).\n\n${s.text}\n\nThe attached workbook has the summary, per-BD one-pager, campaign breakdown and rules.\n\nStatus: ${S.verified?'Admin verified':'Draft'}\n\nThanks`,attachments:att(workbook(),'ImpactGuru_CF_BD_Incentive_'+S.month+'.xlsx')});
+ $('#aSend').onclick=async()=>{if(!mcp)return out('Gmail is not reachable in this view.',true);const m=apprMail();
+  if(!await ask('Send for approval?',`<p>This sends an email now from your Gmail to <b>${esc(maskL(m.to))}</b> with the one-pager attached.</p><p class="note">Subject: ${esc(m.subject)}<br>Net payout: ${esc(inr(s.net))}</p>`,'Send email'))return;
+  try{const r=await mcp.callTool('Gmail','send_message',m);const p=r.payload||{};S.appr={status:'sent',threadId:p.threadId||null,sentAt:new Date().toISOString()};persist();renderMeta();openAppr();out('Sent for approval.'+(p.threadId?'':' The thread could not be tracked, so approval must be marked by hand.'))}
+  catch(e){out('The email may not have been sent: '+errText(e)+' Check your Gmail Sent folder before trying again.',true)}};
+ $('#aDraft').onclick=async()=>{if(!mcp)return out('Gmail is not reachable in this view.',true);try{const r=await mcp.callTool('Gmail','create_draft',apprMail());const u=r.payload&&r.payload.viewUrl;out('Draft created in your Gmail; it has not been sent.'+(u?' Open Gmail drafts to review it.':''))}catch(e){out('The draft may not have been created: '+errText(e),true)}};
+ $('#aCheck').onclick=()=>checkApproval(false);
+ $('#aPay').onclick=async()=>{if(!mcp)return out('Gmail is not reachable in this view.',true);const {wb,rowsP}=payoutBook();
+  if(!await ask('Send approved payout to the payout team?',`<p>This sends an email now from your Gmail to <b>${esc(maskL(L.payout))}</b> with the payout sheet for <b>${rowsP.length} BD(s)</b>, total <b>${esc(inr(s.net))}</b>, and locks ${esc(S.month)}.</p>`,'Send and lock'))return;
+  try{await mcp.callTool('Gmail','send_message',{to:L.payout,subject:`Approved CF BD incentive payout · ${s.m}`,body:`Hello,\n\nPlease process the approved crowdfunding BD incentive payout for ${s.m}${S.appr.by?' (approved by '+S.appr.by+')':''}.\n\nTotal: ${inr(s.net).replace('₹','Rs ')} for ${rowsP.length} BD(s). The attached sheet lists the amount for each employee.\n\nThanks`,attachments:att(wb,'ImpactGuru_CF_BD_Payout_'+S.month+'.xlsx')});
+   S.appr={...S.appr,status:'approved',paidAt:new Date().toISOString()};S.locked=true;persist();render();openAppr();out('Sent to the payout team. This month is now locked.')}
+  catch(e){out('The email may not have been sent: '+errText(e)+' Check your Gmail Sent folder before trying again.',true)}};
+ if($('#aUnlock'))$('#aUnlock').onclick=async()=>{if(!await ask('Unlock this cycle?','<p>Edits will be allowed again. The payout email already sent is not recalled.</p>','Unlock'))return;S.locked=false;persist();render();openAppr()};
+ openD('#dAppr')}
+async function checkApproval(quiet){const a=S.appr;if(!mcp||!a.threadId)return;
+ try{const r=await mcp.callTool('Gmail','get_thread',{threadId:a.threadId,messageFormat:'PLAIN_TEXT'});const msgs=((r.payload&&r.payload.messages)||[]);const who=S.lists.approver.toLowerCase();
+  for(const m of msgs.slice().reverse()){const from=String(m.sender||'').toLowerCase();if(!from.includes(who))continue;
+   const body=String(m.plaintextBody||m.snippet||'').split(/\n\s*On .{5,120}wrote:|\n-{2,}\s*Original Message|\n>/i)[0];
+   if(/\breject(ed)?\b|\bnot approved\b/i.test(body)){S.appr={...a,status:'rejected',note:body.trim().slice(0,140),at:new Date().toISOString()};break}
+   if(/\bapprove(d)?\b/i.test(body)){S.appr={...a,status:'approved',by:S.lists.approver.split('@')[0].split('.')[0].replace(/^./,c=>c.toUpperCase()),at:m.date||new Date().toISOString()};break}}
+  persist();renderMeta();if($('#dAppr').classList.contains('on'))openAppr();
+  if(S.appr.status==='approved'){say('Approved by '+S.appr.by+'. Open Approval & payout to send the payout sheet to the payout team.')}else if(!quiet)say(S.appr.status==='rejected'?'The approver replied with a rejection.':'No approval reply yet.')}
+ catch(e){if(!quiet)say('Could not read the approval thread: '+((e&&e.message)||e),true)}}
+$('#bAppr').onclick=openAppr;
+
+// ---------- events ----------
+document.addEventListener('click',e=>{const p=e.target.closest('[data-pill]');if(p){S.status=p.dataset.pill;render();go('inc')}});
+$('#led').addEventListener('click',e=>{if(e.target.closest('input,select,button'))return;const g=e.target.closest('tr.grp');if(g){const st=g.dataset.g==='g1'?(S.oRh??=new Set()):(S.oCl??=new Set());const k=g.dataset.k;st.has(k)?st.delete(k):st.add(k);render();return}const tr=e.target.closest('tr.row');if(!tr)return;S.open=S.open===tr.dataset.bd?null:tr.dataset.bd;render()});
+$('#led').addEventListener('change',e=>{const t=e.target;if(!admin||S.locked)return;
+ if(t.dataset.f){let v=t.value;if(t.dataset.f!=='reason'&&t.dataset.f!=='grace')v=v===''?'':num(v);setBd(t.dataset.id,t.dataset.f,v);if(t.dataset.f==='grace'&&v==='YES'&&!String((S.adj.bd[t.dataset.id]||{}).reason||'').trim())say('Add a reason for this grace unlock.');persist();render()}
+ if(t.dataset.t){const tg=(S.targets[t.dataset.id]??={});const old=tg[t.dataset.t]??'';const pf=finalOf(t.dataset.id);if(t.value==='')delete tg[t.dataset.t];else tg[t.dataset.t]=num(t.value);logChg({bd:t.dataset.id,name:(all.find(r=>String(r.b.bd_id)===t.dataset.id)||{b:{}}).b.bd_name,field:'target '+t.dataset.t,from:old,to:t.value,via:'app'},pf,finalOf(t.dataset.id));S.verified=false;persist();render()}
+ if(t.dataset.cf){const c=S.camps.find(x=>x.id===t.dataset.cid);const pf=c?finalOf(c.bd_id):0;const a=(S.adj.camp[t.dataset.cid]??={});const old=a[t.dataset.cf]??'';const v=t.dataset.cf==='pay'?(t.value===''?'':num(t.value)):t.value;a[t.dataset.cf]=v;
+  logChg({bd:c?c.bd_id:'',name:(all.find(r=>c&&String(r.b.bd_id)===String(c.bd_id))||{b:{}}).b.bd_name||'',field:'campaign '+(c?c.slug:t.dataset.cid)+' '+t.dataset.cf,from:old,to:v,via:'app'},pf,c?finalOf(c.bd_id):0);S.verified=false;persist();render()}});
+['#fZone','#fRh','#fCl'].forEach(s=>$(s).onchange=render);$('#fStatus').onchange=()=>{S.status=$('#fStatus').value;render()};$('#fQ').oninput=render;$('#onePager').onchange=render;
+$('#fClear').onclick=()=>{['#fZone','#fRh','#fCl'].forEach(s=>$(s).value='');$('#fQ').value='';S.status='All';render()};
+$('#fMonth').onchange=()=>{S.month=$('#fMonth').value;loadMonth()};
+$('#bSync').onclick=sync;
+$('#auto').onchange=()=>{clearInterval(autoT);const m=num($('#auto').value);if(m)autoT=setInterval(()=>{if(!document.hidden&&!S.locked)sync()},m*60000)};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on'));$('#confirm').classList.remove('on')}});
+
+// view-only (no-copy) mode for non-admin viewers
+function viewOnly(name){document.body.classList.add('vo');const block=e=>e.preventDefault();['copy','cut','contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,block));
+ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&/^[cxpsa]$/i.test(e.key))e.preventDefault()});
+ const txt=esc((name||'Viewer')+' · '+new Date().toLocaleDateString('en-IN'));const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><text x="20" y="120" transform="rotate(-25 160 100)" font-family="Inter,sans-serif" font-size="18" fill="#313131">${txt}</text></svg>`;
+ const wm=$('#wm');wm.style.background=`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")`;wm.style.display='block'}
+
+// ---------- navigation ----------
+function go(v){if(!['cc','inc','ann','faq'].includes(v))v='inc';if(v==='cc'&&!admin)v='inc';document.querySelectorAll('[data-v]').forEach(x=>x.hidden=x.dataset.v!==v);document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-current',b.dataset.view===v?'page':'false'));$('#app').scrollTop=0;document.body.classList.remove('navo');try{localStorage.setItem('igView',v)}catch{}}
+document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>go(b.dataset.view));document.querySelectorAll('.side .nav').forEach(b=>b.title=b.querySelector('.lbl').textContent);
+['#bAppr','#bAudit','#bPeople','#bRules'].forEach(id=>$(id).addEventListener('click',()=>document.body.classList.remove('navo')));
+$('#navT').onclick=()=>{if(matchMedia('(max-width:760px)').matches){document.body.classList.toggle('navo');return}const c=document.body.classList.toggle('navc');$('#navT').setAttribute('aria-expanded',String(!c));try{localStorage.setItem('igNav',c?'c':'e')}catch{}};
+$('#scrim').onclick=()=>document.body.classList.remove('navo');
+// ---------- responsive helpers: label table cells so phones can show rows as cards ----------
+function cardify(){['#led','#cbt','#clt','#rht','#act'].forEach(sel=>{const t=$(sel);if(!t)return;t.classList.add('cardt');const hs=[...t.querySelectorAll('thead th')].map(h=>h.textContent.trim());
+ t.querySelectorAll('tbody tr').forEach(tr=>{let i=0;[...tr.children].forEach(td=>{if(!td.hasAttribute('colspan')||td.colSpan===1)td.dataset.l=hs[i]||'';i+=td.colSpan||1})})})}
+new MutationObserver(()=>{clearTimeout(cardify.t);cardify.t=setTimeout(cardify,0)}).observe(document.querySelector('#app'),{childList:true,subtree:true});
+const mqPhone=matchMedia('(max-width:760px)');const onMq=()=>{if(!mqPhone.matches)document.body.classList.remove('navo');document.body.classList.toggle('phone',mqPhone.matches)};(mqPhone.addEventListener?mqPhone.addEventListener('change',onMq):mqPhone.addListener(onMq));onMq();
+$('#fTog').onclick=()=>{const f=$('.filters'),o=f.classList.toggle('fopen');$('#fTog').setAttribute('aria-expanded',String(o));$('#fTog').textContent=o?'Fewer filters':'More filters'};
+
+let WANT='cc';try{WANT=localStorage.getItem('igView')||'cc';if(localStorage.getItem('igNav')==='c'){document.body.classList.add('navc');$('#navT').setAttribute('aria-expanded','false')}}catch{}go(WANT);
+$('#lF').onchange=()=>render();
+const IO={v:'e'},VS={v:'cf',s:'bd'};
+function ioSet(v){IO.v=v;$('#ioE').setAttribute('aria-pressed',v==='e');$('#ioI').setAttribute('aria-pressed',v==='i');$('#ioEx').hidden=v!=='e';$('#ioIm').hidden=v!=='i'}
+$('#ioE').onclick=()=>ioSet('e');$('#ioI').onclick=()=>ioSet('i');
+function subsAllowed(){const r=admin?'Super Admin':(S.scope&&S.scope.role)||'BD';return r==='Super Admin'||r==='RH'?['bd','cl','rh']:r==='CL'?['bd','cl']:['bd']}
+function vsSet(){const ok=subsAllowed();if(!ok.includes(VS.s))VS.s='bd';[['sBd','bd'],['sCl','cl'],['sRh','rh']].forEach(([b,k])=>$('#'+b).hidden=!ok.includes(k));$('#vCf').setAttribute('aria-pressed',VS.v==='cf');$('#vAc').setAttribute('aria-pressed',VS.v==='ac');$('#cfSub').hidden=VS.v!=='cf'||ok.length<2;[['sBd','bd'],['sCl','cl'],['sRh','rh']].forEach(([b,k])=>$('#'+b).setAttribute('aria-pressed',VS.s===k));
+ $('#pBd').hidden=!(VS.v==='cf'&&VS.s==='bd');$('#pCl').hidden=!(VS.v==='cf'&&VS.s==='cl');$('#pRh').hidden=!(VS.v==='cf'&&VS.s==='rh');$('#pAc').hidden=VS.v!=='ac';try{localStorage.setItem('igVS',JSON.stringify(VS))}catch{}}
+$('#vCf').onclick=()=>{VS.v='cf';vsSet()};$('#vAc').onclick=()=>{VS.v='ac';vsSet()};$('#sBd').onclick=()=>{VS.s='bd';vsSet()};$('#sCl').onclick=()=>{VS.s='cl';vsSet()};$('#sRh').onclick=()=>{VS.s='rh';vsSet()};
+try{Object.assign(VS,JSON.parse(localStorage.getItem('igVS')||'{}'))}catch{}vsSet();
+// ---------- preview as a user (Super Admin) ----------
+let PREV=null;
+$('#bPrev').onclick=async()=>{if(!admin||!S.bds.length)return say('Sync or load a month first, then preview.',true);
+ const rhs=[...new Set(S.bds.map(b=>b.rh))].sort(),cls=[...new Set(S.bds.map(b=>b.cl))].sort();
+ const pr=ask('Preview the app as a user','<div class="grid"><label>Role<select id="pvRole"><option>RH</option><option>CL</option><option>BD</option></select></label><label>Who<select id="pvWho"></select></label></div><p class="note">You will see exactly what that RH, CL or BD sees. Nothing is saved or sent while previewing.</p>','Start preview');
+ const fill=()=>{const v=$('#pvRole').value;$('#pvWho').innerHTML=(v==='RH'?rhs.map(x=>[x,x]):v==='CL'?cls.map(x=>[x,x]):S.bds.map(b=>[b.bd_id,b.bd_name+' ('+b.bd_id+')'])).map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('')};fill();$('#pvRole').onchange=fill;
+ if(!await pr)return;const role=$('#pvRole').value,w=$('#pvWho'),scope=w.value,label=w.options[w.selectedIndex]?.text||scope;
+ PREV={role,scope,label};admin=false;S.scope={role,scope,label};S.status='All';['#fZone','#fRh','#fCl'].forEach(x=>$(x).value='');$('#fQ').value='';
+ applyRole();vsSet();go('inc');$('#prevTxt').textContent='Previewing as '+role+' · '+label;$('#prevBar').hidden=false;render();renderAnn()};
+$('#prevExit').onclick=()=>{if(!PREV)return;PREV=null;admin=true;S.scope=null;$('#prevBar').hidden=true;applyRole();vsSet();render();renderAnn()};
+// ---------- announcements (stored permanently; 5-day notification bar; media; contribution) ----------
+let ANN=[],assets=null;const ANN_DAYS=5,DAY=864e5,ANN_X=new Set(),RES={};
+const annLeft=a=>Math.max(1,Math.ceil((num(a.at)+ANN_DAYS*DAY-Date.now())/DAY)),annOn=a=>Date.now()-num(a.at)<ANN_DAYS*DAY;
+const annCls=c=>c==='Spot Incentive'||c==='Activity / Contest'?'b-ok':c==='Payout Schedule'?'b-warn':'b-mute';
+const mUrl=m=>{const u=String(m.url||'');return /^(https:\/\/|\/_blob\/)/.test(u)?u:'/_blob/'+encodeURIComponent(m.id)};
+const mTag=(m,thumb)=>String(m.type||'').startsWith('video/')?`<video src="${esc(mUrl(m))}" ${thumb?'muted preload="metadata"':'controls preload="metadata"'} playsinline></video>`:`<img src="${esc(mUrl(m))}" alt="${esc(m.name||'Announcement photo')}" loading="lazy">`;
+const annSorted=()=>ANN.slice().sort((a,b)=>num(b.at)-num(a.at));
+function annCard(a){const on=annOn(a),m=(a.media||[])[0];return `<div class="ann annc" data-anopen="${esc(a.id)}" tabindex="0" role="button"${on?'':' style="background:var(--bg);border-color:var(--line)"'}>${m?`<div class="anth">${mTag(m,true)}${(a.media||[]).length>1?`<span class="anct">+${a.media.length-1}</span>`:''}</div>`:''}<div class="annT"><div class="row2" style="margin:0 0 2px;gap:8px"><span class="badge ${annCls(a.cat)}">${esc(a.cat)}</span>${a.res?'<span class="badge b-mute">Results</span>':''}</div><b>${esc(a.title)}</b><p class="anx">${esc(a.body)}</p><div class="note">${esc(new Date(num(a.at)).toLocaleString('en-IN'))}${a.by?' · '+esc(a.by):''}</div></div><span class="note">${on?annLeft(a)+' day'+(annLeft(a)===1?'':'s')+' left':'Posted'}</span>${admin?`<span class="row2" style="margin:0"><button data-anres="${esc(a.id)}">${a.res?'Replace results':'Add results'}</button><button data-andel="${esc(a.id)}">Delete</button></span>`:''}</div>`}
+function renderAnn(){const list=annSorted(),act=list.filter(a=>annOn(a)&&!ANN_X.has(a.id));
+ $('#annBanner').innerHTML=act.map(a=>`<div class="annbar"><span class="badge ${annCls(a.cat)}">${esc(a.cat)}</span><b class="abt">${esc(a.title)}</b><span class="note">${annLeft(a)} day${annLeft(a)===1?'':'s'} left</span><button data-anopen="${esc(a.id)}">View</button><button class="ax" data-anx="${esc(a.id)}" aria-label="Dismiss until next visit" title="Dismiss until next visit">×</button></div>`).join('');
+ const nb=$('#annNb'),n=list.filter(annOn).length;nb.hidden=!n;nb.textContent=n;
+ $('#annList').innerHTML=list.length?'<div style="padding:14px 18px">'+list.map(annCard).join('')+'</div>':'<div class="empty">No announcements yet.</div>'}
+let ANNP=null;
+async function loadAnn(){if(!db)return renderAnn();return ANNP=(async()=>{try{const s=await withTimeout(db.doc('announce/list').get(),10000);ANN=s.exists?(s.data().items||[]):[]}catch(e){}renderAnn()})()}
+async function saveAnn(){try{await db.doc('announce/list').set({items:ANN});return true}catch(e){say('Could not save the announcement: '+(e.message||e),true);return false}}
+// participant results sheet: BD ID and/or BD Name + up to 6 key columns
+async function readRes(f){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!rows.length)throw new Error('the sheet has no data rows');
+ const keys=Object.keys(rows[0]),idK=keys.find(k=>['bdid','id','employeeid','empid'].includes(keyOf(k))),nmK=keys.find(k=>['bdname','name','employeename'].includes(keyOf(k)));
+ if(!idK&&!nmK)throw new Error('add a "BD ID" or "BD Name" column');const cols=keys.filter(k=>k!==idK&&k!==nmK&&!/^__EMPTY/.test(k)).slice(0,6);
+ const out=rows.map(o=>{let id=idK?String(o[idK]).trim():'',nm=nmK?String(o[nmK]).trim():'';const b=S.bds.find(x=>(id&&String(x.bd_id)===id)||(nm&&x.bd_name.toLowerCase()===nm.toLowerCase()));if(b){id=id||String(b.bd_id);nm=nm||b.bd_name}
+  return {id,name:nm,v:cols.map(k=>{const v=o[k];return typeof v==='number'?v:String(v).slice(0,80)})}}).filter(r=>r.id||r.name);return {cols,rows:out.slice(0,2000)}}
+async function saveRes(id,r){await db.doc('annres/'+id).set(r);RES[id]=r;refreshPrizes();queueViews()}
+async function getRes(id){if(!admin&&!PREV)return (VIEW&&VIEW.con&&VIEW.con[id])||null;if(id in RES)return RES[id];try{const s=await withTimeout(db.doc('annres/'+id).get(),10000);RES[id]=s.exists?s.data():null}catch(e){RES[id]=null}return RES[id]}
+const fmtV=v=>typeof v==='number'?v.toLocaleString('en-IN'):esc(v);
+async function openAnn(id){const a=ANN.find(x=>x.id===id);if(!a)return;
+ $('#annDT').textContent=a.title;
+ const media=(a.media||[]).map(m=>`<figure class="anm">${mTag(m,false)}</figure>`).join('');
+ $('#annDB').innerHTML=`<div class="row2" style="margin:0 0 8px"><span class="badge ${annCls(a.cat)}">${esc(a.cat)}</span><span class="note">${esc(new Date(num(a.at)).toLocaleString('en-IN'))}${a.by?' · '+esc(a.by):''}</span></div><p style="white-space:pre-wrap;margin:0 0 14px">${esc(a.body)}</p>${media?`<div class="angal">${media}</div>`:''}<div id="annMine"><p class="note">${a.res?'Loading results…':''}</p></div>`;openD('#dAnn');
+ if(!a.res){$('#annMine').innerHTML='';return}
+ const r=await getRes(id);const el=$('#annMine');if(!el)return;if(!r){el.innerHTML='<p class="note">The results for this activity could not be loaded.</p>';return}
+ const tbl=(rows,title)=>`<h3 style="margin:14px 0 6px">${title}</h3><div class="scroll"><table><thead><tr><th>BD</th>${r.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.name||x.id)}</td>${x.v.map(v=>`<td>${fmtV(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+ const info=r.auto?`<p class="note" style="margin:10px 0 0">Contest ${esc(new Date(r.from).toLocaleDateString('en-IN'))} to ${esc(new Date(r.to).toLocaleDateString('en-IN'))} · live from CareSense, updated ${esc(new Date(r.upd).toLocaleString('en-IN'))}${a.contest&&a.contest.prizes?' · prizes for places 1–'+a.contest.prizes.length+': '+esc(a.contest.prizes.map(x=>'₹'+x.toLocaleString('en-IN')).join(', ')):''}${a.contest&&a.contest.qual?' · only BDs who qualify are ranked':''}</p>`:'';
+ if(admin){el.innerHTML=info+(a.contest&&!PREV?'<div class="row2" style="margin:8px 0 0"><button id="conNow">Refresh results now</button></div>':'')+tbl(r.rows.filter(x=>!r.auto||x.v.slice(0,r.nm||x.v.length-1).some(v=>v>0)),'All participants ('+r.rows.filter(x=>!r.auto||x.v.slice(0,r.nm||x.v.length-1).some(v=>v>0)).length+')');const cb=$('#conNow');if(cb)cb.onclick=async()=>{cb.disabled=true;cb.textContent='Refreshing…';const rr=await conCompute(a).catch(e=>{say('Could not refresh: '+((e&&e.message)||e),true);return null});if(rr){await saveRes(a.id,rr);openAnn(a.id)}else{cb.disabled=false;cb.textContent='Refresh results now'}};return}
+ const sc=S.scope,myName=String((S.me&&S.me.name)||'').toLowerCase();const team=new Set(S.bds.filter(b=>sc&&(sc.role==='CL'?b.cl===sc.scope:sc.role==='RH'?b.rh===sc.scope:false)).map(b=>String(b.bd_id)));
+ const mine=r.rows.filter(x=>(sc&&sc.role==='BD'&&String(x.id)===String(sc.scope))||(myName&&String(x.name).toLowerCase()===myName));
+ const teamRows=r.rows.filter(x=>team.has(String(x.id))&&!mine.includes(x));
+ el.innerHTML=info+(mine.length?`<div class="mycon"><div class="l">Your contribution</div>${mine.map(x=>`<div class="kv">${r.cols.map((c,i)=>`<div><span>${esc(c)}</span><b>${fmtV(x.v[i])}</b></div>`).join('')}</div>`).join('')}</div>`:'<p class="note">You are not listed as a participant in this activity.</p>')+(teamRows.length?tbl(teamRows,'Your team'):'')}
+document.addEventListener('click',e=>{const x=e.target.closest('[data-anx]');if(x){ANN_X.add(x.dataset.anx);renderAnn();return}
+ const d=e.target.closest('[data-andel],[data-anres]');if(d)return;const o=e.target.closest('[data-anopen]');if(o)openAnn(o.dataset.anopen)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const o=e.target.closest&&e.target.closest('.annc[data-anopen]');if(o)openAnn(o.dataset.anopen)}});
+// ---------- contests: GMV / OB CC / CA for a date range, same BD GMV logic as the incentive, only the dates change ----------
+const CM={gmv:'GMV ₹',cc:'OB CC',ca:'CA (crossed ₹10k)'};
+function conSql(from,to){const S0=from,E=new Date(new Date(to+'T00:00:00Z').getTime()+DAY).toISOString().slice(0,10),M=from.slice(0,8)+'01';
+ let camp=SQL_CAMP.replace("sumIf(amount, created_date >= toDate('{M}')) gmv_m, sum(amount) gmv_cum","sumIf(amount, created_date >= toDate('{S}')) gmv_m, sum(amount) gmv_cum, sumIf(amount, created_date < toDate('{S}')) gmv_pre").replace("created_date < toDate('{M}') + INTERVAL 1 MONTH","created_date < toDate('{E}')").replace("round(d.gmv_cum) gmv_cum","round(d.gmv_cum) gmv_cum, round(d.gmv_pre) gmv_pre");
+ const i=SQL_BD.indexOf('cc AS (SELECT'),j=SQL_BD.indexOf('), ffc AS');let cc='WITH '+SQL_BD.slice(i,j+1)+' SELECT bd_id, ob_cc FROM cc';
+ cc=cc.replace("camp_created_date >= toDate('{M}') AND camp_created_date < toDate('{M}') + INTERVAL 1 MONTH","camp_created_date >= toDate('{S}') AND camp_created_date < toDate('{E}')");
+ if(!camp.includes('gmv_pre')||!camp.includes("toDate('{E}')")||!cc.includes("toDate('{E}')"))throw new Error('contest query could not be built');
+ const f=x=>x.replaceAll('{S}',S0).replaceAll('{E}',E).replaceAll('{M}',M);return {camp:f(camp),cc:f(cc)}}
+async function conCompute(a){const k=a.contest;if(!k||!mcp)return null;const {camp,cc}=conSql(k.from,k.to);
+ const q=s=>mcp.callTool('CareSense','run_clickhouse_query',{sql:s});const [pc,pq]=await Promise.all([q(camp),q(cc)]);
+ const rc=(pc.payload&&pc.payload.rows)||[],rq=(pq.payload&&pq.payload.rows)||[];const by={};const g=id=>(by[String(id)]??={gmv:0,cc:0,ca:0});
+ rc.forEach(x=>{if(!(x.src==='OB'||(x.src==='IB'&&x.htype==='Partner')))return;const o=g(x.bd_id);o.gmv+=num(x.gmv);if(num(x.gmv_pre)<S.cfg.act&&num(x.gmv_cum)>=S.cfg.act)o.ca++});
+ rq.forEach(x=>{g(x.bd_id).cc+=num(x.ob_cc)});
+ const c=S.cfg,pool=S.bds.filter(b=>c.scope==='All'||b.ff==='Floater'||b.ff==='Focus');
+ const rows=pool.map(b=>{const o=by[String(b.bd_id)]||{gmv:0,cc:0,ca:0};return {id:String(b.bd_id),name:b.bd_name,o}});
+ const key=k.rank||k.metrics[0],Q=k.qual,PZ=k.prizes||[],ok=r=>!Q||r.o[Q.m]>=Q.min;
+ rows.sort((x,y)=>(ok(y)-ok(x))||y.o[key]-x.o[key]||y.o.gmv-x.o.gmv);let rk=0,prev=null,i=0;rows.forEach(r=>{if(!ok(r)||!(r.o[key]>0)){r.rank='';return}i++;if(r.o[key]!==prev){rk=i;prev=r.o[key]}r.rank=rk});
+ const qn=Q?(Q.m==='gmv'?'GMV':Q.m==='cc'?'OB CC':'CA'):'';
+ const cols=[...k.metrics.map(m=>CM[m]),'Rank',...(Q?['Qualified ('+qn+' ≥ '+Q.min.toLocaleString('en-IN')+')','Still needed ('+qn+')']:[]),...(PZ.length?['Prize ₹']:[])];
+ return {cols,nm:k.metrics.length,rows:rows.map(r=>({id:r.id,name:r.name,v:[...k.metrics.map(m=>Math.round(r.o[m])),r.rank,...(Q?[ok(r)?'Yes':'No',Math.max(0,Math.round(Q.min-r.o[Q.m]))]:[]),...(PZ.length?[r.rank&&r.rank<=PZ.length?PZ[r.rank-1]:0]:[])]})),auto:true,from:k.from,to:k.to,upd:Date.now()}}
+async function conRefresh(manual){if(!admin||PREV||!mcp||!db)return;const today=new Date().toISOString().slice(0,10);
+ const due=ANN.filter(a=>a.contest&&(manual||new Date(a.contest.to+'T00:00:00Z').getTime()+3*DAY>=Date.now())&&a.contest.from<=today);let n=0;
+ for(const a of due){try{const r=await conCompute(a);if(r){await saveRes(a.id,r);if(!a.res){a.res=true;await saveAnn()}n++}}catch(e){say('Contest "'+a.title+'" could not be refreshed: '+((e&&e.message)||e),true)}}
+ if(n){renderAnn();refreshPrizes();if(manual)say('Contest results refreshed for '+n+' contest(s).')}}
+$('#anCat').onchange=()=>{$('#conF').hidden=$('#anCat').value!=='Activity / Contest'};
+$('#anPost').onclick=async()=>{if(!admin||!db||PREV)return;const t=$('#anTitle').value.trim(),b=$('#anBody').value.trim(),c=$('#anCat').value;if(!t||!b)return say('Add a headline and a description.',true);
+ const files=[...($('#anMedia').files||[])],rf=$('#anRes').files[0];
+ if(files.length>10)return say('Attach up to 10 photos or videos.',true);const big=files.find(f=>f.size>32*1048576);if(big)return say(big.name+' is over 32 MB. Compress it and try again.',true);
+ if(files.length&&!assets)return say('Photo and video upload is not available in this view (it needs edit access to the page).',true);
+ const btn=$('#anPost');btn.disabled=true;const id=Date.now().toString(36);
+ try{let res=null;if(rf){try{res=await readRes(rf)}catch(err){throw new Error('Results file: '+err.message)}}
+  const media=[];for(let i=0;i<files.length;i++){btn.textContent='Uploading '+(i+1)+' of '+files.length+'…';const u=await assets.upload(files[i]);media.push({id:u.id,url:u.url,type:u.contentType||files[i].type,name:files[i].name.slice(0,80)})}
+  let contest=null;const cf=$('#conFrom').value,ct=$('#conTo').value;
+  if(c==='Activity / Contest'&&!res&&(cf||ct)){if(!cf||!ct||ct<cf)throw new Error('pick both contest dates, with the end on or after the start');const ms=[['gmv','#conGmv'],['cc','#conCc'],['ca','#conCa']].filter(([k,el])=>$(el).checked).map(([k])=>k);if(!ms.length)throw new Error('pick at least one measure');const rk=ms.includes($('#conRank').value)?$('#conRank').value:ms[0];const qv=num($('#conQv').value),pz=$('#conPz').value.split(/[,;\s]+/).map(x=>num(x.replace(/[^0-9.]/g,''))).filter(x=>x>0).slice(0,10);contest={from:cf,to:ct,metrics:ms,rank:rk,...(qv>0?{qual:{m:$('#conQm').value,min:qv}}:{}),...(pz.length?{prizes:pz}:{})}}
+  btn.textContent='Publishing…';if(res)await saveRes(id,res);
+  const item={id,title:t.slice(0,120),cat:c,body:b.slice(0,3000),at:Date.now(),by:(S.me&&S.me.name)||'',media,res:!!res,...(contest?{contest}:{})};
+  if(contest&&mcp){btn.textContent='Calculating contest results…';try{const r=await conCompute(item);if(r){await saveRes(id,r);item.res=true}}catch(e){say('Published, but the contest results could not be calculated yet: '+((e&&e.message)||e)+'. They will be retried on the next sync.',true)}}const prev=ANN;ANN=[item,...ANN];
+  if(await saveAnn()){$('#anTitle').value='';$('#anBody').value='';$('#anMedia').value='';$('#anRes').value='';$('#conFrom').value='';$('#conTo').value='';$('#conQv').value='';$('#conPz').value='';$('#anFiles').textContent='';renderAnn();refreshPrizes();say('Published. It shows as a notification bar for 5 days and stays in the list permanently.')}else ANN=prev}
+ catch(e){say('Not published: '+((e&&e.message)||e),true)}finally{btn.disabled=false;btn.textContent='Publish'}};
+$('#anMedia').onchange=()=>{const f=[...$('#anMedia').files];$('#anFiles').textContent=f.length?f.length+' file(s): '+f.map(x=>x.name).join(', '):''};
+$('#annList').onclick=async e=>{if(!admin||PREV)return;const b=e.target.closest('[data-andel]');const r=e.target.closest('[data-anres]');
+ if(r){const inp=document.createElement('input');inp.type='file';inp.accept='.csv,.xlsx,.xls';inp.onchange=async()=>{const f=inp.files[0];if(!f)return;try{const res=await readRes(f);await saveRes(r.dataset.anres,res);const a=ANN.find(x=>x.id===r.dataset.anres);if(a&&!a.res){a.res=true;await saveAnn()}renderAnn();refreshPrizes();say('Results saved for '+res.rows.length+' participant(s).')}catch(err){say('Results file: '+((err&&err.message)||err),true)}};inp.click();return}
+ if(!b)return;if(!await ask('Delete this announcement?','<p>It disappears for everyone right away, with its photos, videos and results. This cannot be undone.</p>','Delete'))return;const a=ANN.find(x=>x.id===b.dataset.andel);const prev=ANN;ANN=ANN.filter(x=>x.id!==b.dataset.andel);
+ if(await saveAnn()){renderAnn();if(a&&assets)for(const m of a.media||[])try{await assets.delete(m.id)}catch(err){}}else ANN=prev};
+setInterval(()=>renderAnn(),36e5);
+// ---------- boot ----------
+function applyRole(){document.querySelectorAll('.adm').forEach(e=>e.style.display=admin?'':'none')}
+admin=false;applyRole();render();
+(async()=>{if(!window.claude){$('#who').textContent='Open this page in claude.ai';return}
+ claude.use('downloads').then(x=>{dl=x});
+ user=await claude.use('user');const me=user?await user.me():null;S.me=me;
+ db=await claude.use('db');
+ const fx=async f=>{try{return typeof f==='function'?!!(await f()):!!f}catch(e){return false}};
+ const isEd=me?(!!(me.isOwner||me.canEdit)||(user&&(await fx(user.isOwner&&(()=>user.isOwner()))||await fx(user.canEdit&&(()=>user.canEdit()))))):false;
+ admin=isEd; // Super Admin = page owner or Editor: only they can read the full data (db rules)
+ let myId=null;try{myId=user&&user.id?await user.id():null}catch(e){}myId=myId||(me&&me.id)||null;MYID=myId;
+ if(db&&admin){try{const s=await withTimeout(db.doc('config/app').get(),10000);if(s.exists){const d=s.data();S.cfg={...CFG0,...(d.cfg||{})};S.lists={...LISTS0,...(d.lists||{})};S.roles={...(d.roles||{})}}}catch(e){}}
+ if(db&&!admin&&myId){try{const s=await withTimeout(db.doc('bdview/'+myId).get(),10000);if(s.exists){VIEW=s.data();S.scope={role:VIEW.role,scope:VIEW.scope,label:VIEW.label};S.cfg={...CFG0,...(VIEW.cfg||{})}}}catch(e){}}
+ $('#who').innerHTML=`${esc(me&&me.name||'You')} · <span class="badge ${admin?'b-ok':'b-mute'}">${admin?'Super Admin':S.scope?esc(S.scope.role)+' view':'No access'}</span>`;
+ if(db&&!admin&&myId&&!VIEW){try{await db.doc('req/'+myId).set({at:Date.now()})}catch(e){}}
+ applyRole();go(WANT);vsSet();if(!admin)viewOnly(((me&&me.name)||'Viewer')+' · '+(S.scope?S.scope.role:'No access'));loadAnn();
+ if(admin){mcp=await claude.use('mcp');claude.use('assets').then(x=>{assets=x}).catch(()=>{})}
+ await loadMonth();if(admin&&await matchInvites())say('Access given to people you invited by email who have now opened the page.')})();
+}
+</script>
+</body>
+</html>

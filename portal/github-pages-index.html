@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ImpactGuru BD Incentive Portal</title>
+<style>
+:root{--acc:#21936a;--acc2:#18734f;--gold:#E8C537}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.5 -apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;color:#14201b;background:linear-gradient(135deg,#eef8f3,#fbf7e6)}
+.box{background:#fff;border:1px solid #e3e8e5;border-top:4px solid var(--acc);border-radius:16px;padding:32px 28px;max-width:420px;width:calc(100% - 32px);text-align:center;box-shadow:0 8px 30px #0000000f}
+h1{margin:0 0 4px;font-size:24px;color:var(--acc)}
+p{color:#63706a;margin:6px 0 22px}
+a.btn{display:inline-block;background:var(--acc);color:#fff;text-decoration:none;font-weight:600;padding:13px 26px;border-radius:12px}
+a.btn:hover{background:var(--acc2)}
+small{display:block;margin-top:18px;color:#8a958f}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>ImpactGuru</h1>
+  <p>BD Incentive Portal. Sign in with your @impactguru.com Google account to see your incentive.</p>
+  <a class="btn" id="go" href="PASTE_APPS_SCRIPT_WEB_APP_URL_HERE">Open my incentive</a>
+  <small>Taking you there automatically…</small>
+</div>
+<script>
+// The portal itself (login, data and row-level security) runs in Google Apps Script.
+// This page only sends people there, so no incentive data is stored on GitHub.
+var url = document.getElementById('go').href;
+if (/^https:\/\/script\.google\.com\//.test(url)) setTimeout(function(){ location.href = url; }, 1200);
+</script>
+</body>
+</html>

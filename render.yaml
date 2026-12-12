@@ -1,0 +1,25 @@
+# Render Blueprint: production backend (production branch, backend/ folder).
+services:
+  - type: web
+    name: cf-incentive-backend
+    runtime: node
+    plan: free
+    branch: production
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CLICKHOUSE_URL
+        sync: false
+      - key: CLICKHOUSE_USER
+        sync: false
+      - key: CLICKHOUSE_PASSWORD
+        sync: false
+      - key: CLICKHOUSE_DATABASE
+        value: impactguru
+      - key: API_TOKEN
+        generateValue: true
+      - key: ALLOWED_ORIGINS
+        sync: false
